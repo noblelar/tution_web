@@ -22,7 +22,8 @@ function backendDashboard(): BackendStudentDashboard {
       profile_status: "active",
       account_status: "active",
       email_verified: true,
-      email_login_enabled: true,
+      contact_verified: true,
+      self_service_access_enabled: true,
       people_code_login_enabled: true,
       can_manage_own_bookings: true,
       current_placement: {

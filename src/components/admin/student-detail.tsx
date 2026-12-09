@@ -192,7 +192,8 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
         accountEmail={student.accountEmail}
         accountStatus={student.accountStatus}
         canManage={canOnboard}
-        emailVerified={student.emailVerified}
+        selfServiceAccessEnabled={student.selfServiceAccessEnabled}
+        contactVerified={student.contactVerified}
         invitation={student.invitation}
         kind="student"
         onReissued={() => setReloadKey((value) => value + 1)}
@@ -214,9 +215,9 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
 
         <article className="student-detail-card">
           <h2>Access settings</h2>
-          <p>{student.emailLoginEnabled ? "Email activation enables this student's login. People-code access is available only for an email-enabled student." : "This student is an operational record for attendance and administration, but cannot sign in."}</p>
+          <p>{student.selfServiceAccessEnabled ? "Verified contact activation enables this student's password access. People-code access can also be enabled for this student." : "This student is an operational record for attendance and administration, but self-service access is not enabled."}</p>
           <div className="student-action-stack">
-            {student.emailLoginEnabled ? <button disabled={pending !== ""} onClick={() => updateAccess(!student.peopleCodeLoginEnabled)} type="button">
+            {student.selfServiceAccessEnabled ? <button disabled={pending !== ""} onClick={() => updateAccess(!student.peopleCodeLoginEnabled)} type="button">
               <Icon name="settings" size={16} />
               {student.peopleCodeLoginEnabled ? "Disable people-code login" : "Enable people-code login"}
             </button> : null}

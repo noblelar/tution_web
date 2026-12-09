@@ -1,4 +1,4 @@
-import type { Centre, ManagedAccount } from "@/lib/account-types";
+import type { Centre, ManagedAccount, PhoneVerificationDelivery } from "@/lib/account-types";
 
 export type ParentStudentLink = {
   id: string;
@@ -28,6 +28,7 @@ export type ParentProfile = {
   accountEmail?: string;
   accountStatus?: string;
   emailVerified: boolean;
+  contactVerified: boolean;
   invitation?: TutorInvitationStatus;
   primaryCentreId?: string;
   peopleCode: string;
@@ -61,6 +62,7 @@ export type ParentSelfProfile = {
   preferredName?: string;
   email: string;
   emailVerified: boolean;
+  contactVerified: boolean;
   phoneNumber?: string;
   peopleCode: string;
   primaryCentre?: ParentProfileCentre;
@@ -118,16 +120,22 @@ export type TutorInvitationEmailDelivery = {
 
 export type TutorInvitation = {
   id: string;
+  purpose?: string;
+  activationChannel?: "email" | "phone";
   status: string;
   expiresAt: string;
   emailDelivery: TutorInvitationEmailDelivery;
+  phoneDelivery?: PhoneVerificationDelivery;
 };
 
 export type TutorInvitationStatus = {
   id: string;
+  purpose?: string;
+  activationChannel?: "email" | "phone";
   status: string;
   expiresAt: string;
   emailDelivery?: TutorInvitationEmailDelivery;
+  phoneDelivery?: PhoneVerificationDelivery;
 };
 
 export type TutorOnboardingResult = {
@@ -156,6 +164,7 @@ export type StudentProfile = {
   accountEmail?: string;
   accountStatus?: string;
   emailVerified: boolean;
+  contactVerified: boolean;
   invitation?: TutorInvitationStatus;
   primaryCentreId?: string;
   peopleCode: string;
@@ -168,7 +177,7 @@ export type StudentProfile = {
   academicYearGroup?: string;
   referralSource?: string;
   notes?: string;
-  emailLoginEnabled: boolean;
+  selfServiceAccessEnabled: boolean;
   peopleCodeLoginEnabled: boolean;
   profileStatus: string;
 };
@@ -205,10 +214,11 @@ export type StudentSelfProfile = {
   academicYearGroup?: string;
   email?: string;
   emailVerified: boolean;
+  contactVerified: boolean;
   peopleCode: string;
   primaryCentre?: StudentProfileCentre;
   currentPlacement?: StudentAcademicPlacement;
-  emailLoginEnabled: boolean;
+  selfServiceAccessEnabled: boolean;
   peopleCodeLoginEnabled: boolean;
   canManageOwnBookings: boolean;
   profileStatus: string;

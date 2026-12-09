@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 
 import { FormDialog } from "@/components/ui/form-dialog";
+import { InternationalPhoneField } from "./international-phone-field";
 import type { Centre, ManagedAccount } from "@/lib/account-types";
 import type {
   ParentOnboardingResult,
@@ -11,7 +12,7 @@ import type {
   StudentOnboardingResult,
   TutorOnboardingResult,
 } from "@/lib/profile-types";
-import { otherRelationshipPattern, studentEmailRequired } from "@/lib/profile-onboarding-rules";
+import { otherRelationshipPattern } from "@/lib/profile-onboarding-rules";
 
 type OnboardingDialogProps = {
   open: boolean;
@@ -45,6 +46,10 @@ export function ParentOnboardingDialog({ open, onOpenChange, onCreated }: Onboar
     const form = event.currentTarget;
     setStatus({ error: "", success: "", submitting: true });
     const body = formObject(form);
+    if (!hasEmailOrPhone(body)) {
+      setStatus({ error: "Enter an email address or phone number for the parent.", success: "", submitting: false });
+      return;
+    }
     try {
       const result = (await postOnboarding("/api/profiles/onboarding/parents", body)) as ParentOnboardingResult;
       setStatus({ error: "", success: activationOutcome("Parent", result.account), submitting: false });
@@ -67,7 +72,7 @@ export function ParentOnboardingDialog({ open, onOpenChange, onCreated }: Onboar
     >
       <form className="onboarding-form" onSubmit={submit}>
         <StatusMessages centreError={centreError} status={status} />
-        <PersonFields phoneRequired />
+        <PersonFields emailRequired={false} />
         <CentreField centres={centres} />
         <AddressFields />
         <ConsentFields />
@@ -128,10 +133,14 @@ export function StudentOnboardingDialog({ open, onOpenChange, onCreated, parents
     const form = event.currentTarget;
     setStatus({ error: "", success: "", submitting: true });
     const body = formObject(form);
+    if (!parentProfileId && !hasEmailOrPhone(body)) {
+      setStatus({ error: "Enter an email address or phone number for an independent student.", success: "", submitting: false });
+      return;
+    }
     try {
       const result = (await postOnboarding("/api/profiles/onboarding/students", {
         ...body,
-        peopleCodeLoginEnabled: Boolean(body.email),
+        peopleCodeLoginEnabled: !parentProfileId && hasEmailOrPhone(body),
       })) as StudentOnboardingResult;
       setStatus({ error: "", success: activationOutcome("Student", result.account), submitting: false });
     } catch (error) {
@@ -146,14 +155,14 @@ export function StudentOnboardingDialog({ open, onOpenChange, onCreated, parents
 
   return (
     <FormDialog
-      description="Create an independent student with email, or link a no-email student to an existing parent."
+      description="Create an independent student with email or phone, or link a student to an existing parent."
       onOpenChange={changeOpen}
       open={open}
       title="Onboard student"
     >
       <form className="onboarding-form" onSubmit={submit}>
         <StatusMessages centreError={centreError} status={status} />
-        <PersonFields emailRequired={studentEmailRequired(parentProfileId)} />
+        <PersonFields emailRequired={false} />
         <CentreField centres={centres} onChange={(value) => {
           setCentreId(value);
           setParentProfileId("");
@@ -177,7 +186,7 @@ export function StudentOnboardingDialog({ open, onOpenChange, onCreated, parents
           <label>
             Existing parent / guardian
             <select name="parentProfileId" onChange={(event) => setParentProfileId(event.target.value)} value={parentProfileId}>
-              <option value="">No parent selected — email becomes required</option>
+              <option value="">No parent selected — email or phone becomes required</option>
               {[...parents, ...(matchedGuardian && !parents.some((parent) => parent.id === matchedGuardian.id) ? [matchedGuardian] : [])].map((parent) => (
                 <option key={parent.id} value={parent.id}>
                   {parent.preferredName ?? parent.peopleCode} · {parent.peopleCode}
@@ -188,7 +197,7 @@ export function StudentOnboardingDialog({ open, onOpenChange, onCreated, parents
           {parentProfileId ? <RelationshipFields /> : null}
         </div>
         <StudentAcademicFields />
-        <p className="form-helper">If no parent is selected, an email is required for the student. If a parent is selected, student email is optional and the family link includes the guardian relationship.</p>
+        <p className="form-helper">Independent students need an email or phone number. Parent-linked students may provide either contact, both, or neither.</p>
         <DialogActions submitting={status.submitting} submitLabel="Create student" />
       </form>
     </FormDialog>
@@ -214,10 +223,15 @@ export function ParentStudentOnboardingDialog({ open, onOpenChange, onCreated }:
     const parent = scopedFormObject(data, "parent", centreId);
     const student = scopedFormObject(data, "student", centreId);
 
+    if (!hasEmailOrPhone(parent)) {
+      setStatus({ error: "Enter an email address or phone number for the parent.", success: "", submitting: false });
+      return;
+    }
+
     try {
       const result = (await postOnboarding("/api/profiles/onboarding/parent-student", {
         parent,
-        student: { ...student, peopleCodeLoginEnabled: Boolean(student.email) },
+        student: { ...student, peopleCodeLoginEnabled: false },
         relationshipType: stringFromData(data, "relationshipType") || "guardian",
         relationshipDescription: stringFromData(data, "relationshipDescription") || undefined,
       })) as ParentStudentOnboardingResult;
@@ -239,7 +253,7 @@ export function ParentStudentOnboardingDialog({ open, onOpenChange, onCreated }:
 
   return (
     <FormDialog
-      description="Create a parent, create a student, and link them immediately. This is the preferred no-email student onboarding path."
+      description="Create a parent, create a student, and link them immediately. This is the preferred path when the student does not need a separate self-service account."
       onOpenChange={changeOpen}
       open={open}
       title="Onboard parent with student"
@@ -249,7 +263,7 @@ export function ParentStudentOnboardingDialog({ open, onOpenChange, onCreated }:
         <CentreField centres={centres} />
         <fieldset className="form-section">
           <legend>Parent / guardian</legend>
-          <PersonFields namePrefix="parent" phoneRequired />
+          <PersonFields emailRequired={false} namePrefix="parent" />
           <AddressFields namePrefix="parent" />
           <ConsentFields namePrefix="parent" />
         </fieldset>
@@ -328,11 +342,9 @@ export function TutorOnboardingDialog({ open, onOpenChange, onCreated }: Onboard
 function PersonFields({
   emailRequired = true,
   namePrefix = "",
-  phoneRequired = false,
 }: {
   emailRequired?: boolean;
   namePrefix?: string;
-  phoneRequired?: boolean;
 }) {
   const name = fieldName(namePrefix);
   return (
@@ -349,9 +361,7 @@ function PersonFields({
       <label>
         Email <input name={name("email")} required={emailRequired} type="email" />
       </label>
-      <label>
-        Phone number <input name={name("phoneNumber")} required={phoneRequired} type="tel" />
-      </label>
+      <InternationalPhoneField name={name("phoneNumber")} />
     </div>
   );
 }
@@ -571,6 +581,16 @@ function activationOutcome(label: "Parent" | "Student", account?: ManagedAccount
   if (account.accountStatus === "active") {
     return `${label} profile linked to the existing active account.`;
   }
+  if (account.invitation?.activationChannel === "phone") {
+    const phoneStatus = account.invitation.phoneDelivery?.status;
+    if (phoneStatus === "sent") {
+      return `${label} created. The SMS provider accepted the activation text; delivery and contact verification are still pending.`;
+    }
+    if (phoneStatus === "failed" || phoneStatus === "expired" || phoneStatus === "revoked") {
+      return `${label} created, but the activation text message could not be sent.`;
+    }
+    return `${label} created with phone activation pending.`;
+  }
   const status = account.invitation?.emailDelivery?.status;
   if (status === "smtp_accepted") {
     return `${label} created and the activation email was accepted for delivery.`;
@@ -579,4 +599,10 @@ function activationOutcome(label: "Parent" | "Student", account?: ManagedAccount
     return `${label} created, but the activation email could not be sent.`;
   }
   return `${label} created with an activation invitation pending.`;
+}
+
+function hasEmailOrPhone(body: Record<string, unknown>): boolean {
+  return [body.email, body.phoneNumber].some(
+    (value) => typeof value === "string" && value.trim().length > 0,
+  );
 }

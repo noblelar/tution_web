@@ -11,6 +11,7 @@ export type ParentDashboardParent = {
   preferredName?: string;
   email: string;
   emailVerified: boolean;
+  contactVerified: boolean;
   phoneNumber?: string;
   profileStatus: string;
   accountStatus: string;

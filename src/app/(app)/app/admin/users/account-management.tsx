@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PendingStaffDeleteDialog } from "@/components/admin/pending-staff-delete-dialog";
+import { InternationalPhoneField } from "@/components/admin/international-phone-field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { canDeletePendingManager, pendingManagerDeletionEndpoint } from "@/lib/pending-staff-deletion";
 import {
@@ -613,9 +614,7 @@ export function AccountManagement() {
           <label className="grid gap-2 text-sm font-semibold text-slate-800">Email address
             <input className={inputClasses} name="email" type="email" autoComplete="off" required />
           </label>
-          <label className="grid gap-2 text-sm font-semibold text-slate-800">Phone number <span className="font-normal text-slate-500">(optional)</span>
-            <input className={inputClasses} name="phoneNumber" type="tel" maxLength={32} autoComplete="tel" />
-          </label>
+          <InternationalPhoneField className="grid gap-2 text-sm font-semibold text-slate-800" inputClassName={inputClasses} name="phoneNumber" optional selectClassName={inputClasses} />
           <label className="grid gap-2 text-sm font-semibold text-slate-800">Centre
             <select className={inputClasses} value={provisionCentre} onChange={(event) => setProvisionCentre(event.target.value)} required>
               <option value="" disabled>Select a centre</option>

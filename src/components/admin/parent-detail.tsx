@@ -169,7 +169,7 @@ export function ParentDetail({ parentProfileId }: { parentProfileId: string }) {
         accountEmail={parent.accountEmail}
         accountStatus={parent.accountStatus}
         canManage={canOnboard}
-        emailVerified={parent.emailVerified}
+        contactVerified={parent.contactVerified}
         invitation={parent.invitation}
         kind="parent"
         onReissued={() => setReloadKey((value) => value + 1)}

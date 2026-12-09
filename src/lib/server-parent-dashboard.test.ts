@@ -16,6 +16,7 @@ function backendDashboard(): BackendParentDashboard {
       preferred_name: "Nobes",
       email: "parent@example.com",
       email_verified: true,
+      contact_verified: true,
       phone_number: "07700000000",
       profile_status: "active",
       account_status: "active",

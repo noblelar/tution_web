@@ -12,6 +12,7 @@ function profile(overrides: Partial<StudentSelfProfile> = {}): StudentSelfProfil
     dateOfBirth: "2012-04-12",
     email: "maya@example.com",
     emailVerified: true,
+    contactVerified: true,
     peopleCode: "STC-ABC123",
     primaryCentre: { id: "centre-1", code: "STC-001", name: "Labour Memorial Hall" },
     currentPlacement: {
@@ -24,7 +25,7 @@ function profile(overrides: Partial<StudentSelfProfile> = {}): StudentSelfProfil
       academicLevelName: "Year 8",
       academicLevelStatus: "active",
     },
-    emailLoginEnabled: true,
+    selfServiceAccessEnabled: true,
     peopleCodeLoginEnabled: true,
     canManageOwnBookings: true,
     profileStatus: "active",
@@ -41,12 +42,12 @@ test("student profile uses preferred name while retaining legal-name initials", 
 });
 
 test("student login methods reflect only enabled authentication paths", () => {
-  assert.deepEqual(studentLoginMethods(profile({ emailLoginEnabled: false })), ["People Code and date of birth"]);
-  assert.deepEqual(studentLoginMethods(profile({ peopleCodeLoginEnabled: false })), ["Email and password"]);
+  assert.deepEqual(studentLoginMethods(profile({ selfServiceAccessEnabled: false })), ["People Code and date of birth"]);
+  assert.deepEqual(studentLoginMethods(profile({ peopleCodeLoginEnabled: false })), ["Email or phone and password"]);
 });
 
 test("student profile readiness requires centre, current placement, and login access", () => {
-  const result = studentProfileReadiness(profile({ primaryCentre: undefined, currentPlacement: undefined, emailLoginEnabled: false, peopleCodeLoginEnabled: false }));
+  const result = studentProfileReadiness(profile({ primaryCentre: undefined, currentPlacement: undefined, selfServiceAccessEnabled: false, peopleCodeLoginEnabled: false }));
   assert.equal(result.ready, false);
   assert.deepEqual(result.missing, ["primary centre", "current academic placement", "login method"]);
 });

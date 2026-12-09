@@ -12,9 +12,29 @@ export type RoleGrant = {
 
 export type Invitation = {
   id: string;
+  purpose?: string;
+  activationChannel?: "email" | "phone";
   status: string;
   expiresAt: string;
   emailDelivery?: InvitationEmailDelivery;
+  phoneDelivery?: PhoneVerificationDelivery;
+};
+
+export type PhoneVerificationDelivery = {
+  deliveryStatus?: "untracked" | "pending" | "accepted" | "delivered" | "failed" | "unknown";
+  status: "pending" | "sent" | "verified" | "consumed" | "expired" | "failed" | "revoked";
+  challengeId?: string;
+  expiresAt?: string;
+  failureCategory?: string;
+};
+
+export type ManagedContact = {
+  id: string;
+  type: "email" | "phone";
+  value: string;
+  status: "reserved" | "pending" | "active" | "retired";
+  verifiedAt?: string;
+  preferred: boolean;
 };
 
 export type InvitationEmailDelivery = {
@@ -33,6 +53,7 @@ export type ManagedAccount = {
   lastName: string;
   email: string;
   phoneNumber?: string;
+  contacts?: ManagedContact[];
   accountStatus: string;
   roles: RoleGrant[];
   centres: Centre[];
@@ -45,6 +66,7 @@ export type ManagedAccount = {
 
 export type InvitationDelivery = {
   invitationId: string;
+  activationChannel?: "email" | "phone";
   activationUrl: string;
   expiresAt: string;
 };

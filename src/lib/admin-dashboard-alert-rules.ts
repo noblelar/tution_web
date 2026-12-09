@@ -32,7 +32,7 @@ export function dashboardActions(alerts: DashboardAlerts): DashboardAction[] {
     { key: "pending-tutors", title: "Tutors awaiting activation", description: "Review pending tutor invitations.", count: alerts.pendingTutors, href: "/app/admin/tutors" },
     { key: "pending-managers", title: "Managers awaiting activation", description: "Review pending manager invitations.", count: alerts.pendingManagers, href: "/app/admin/users" },
     { key: "pending-guardians", title: "Guardians awaiting activation", description: "Review pending guardian invitations.", count: alerts.pendingGuardians, href: "/app/admin/parents" },
-    { key: "pending-students", title: "Students awaiting activation", description: "Review students with email sign-in pending.", count: alerts.pendingStudents, href: "/app/admin/students" },
+    { key: "pending-students", title: "Students awaiting activation", description: "Review students with contact verification pending.", count: alerts.pendingStudents, href: "/app/admin/students" },
     { key: "unresolved-queries", title: "Unresolved family queries", description: "Review open conversations in the centre inbox.", count: alerts.unresolvedQueries, href: "/app/admin/feedback" },
   ];
   return [...failed, ...pending.filter((item) => item.count > 0)];

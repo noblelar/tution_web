@@ -10,7 +10,7 @@ export function studentProfileInitials(profile: StudentSelfProfile): string {
 
 export function studentLoginMethods(profile: StudentSelfProfile): string[] {
   return [
-    profile.emailLoginEnabled ? "Email and password" : "",
+    profile.selfServiceAccessEnabled ? "Email or phone and password" : "",
     profile.peopleCodeLoginEnabled ? "People Code and date of birth" : "",
   ].filter(Boolean);
 }

@@ -87,7 +87,7 @@ export function EmailVerificationConfirmation() {
     return (
       <div className="activation-complete" role="status">
         <h2>Email verified</h2>
-        <p>Your email address is confirmed. You can now sign in with your password.</p>
+        <p>Your email address is confirmed and can now be used to sign in with your password.</p>
         <Link className="primary-link" href="/login">Continue to sign in</Link>
       </div>
     );

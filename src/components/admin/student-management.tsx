@@ -8,7 +8,7 @@ import { ParentStudentOnboardingDialog, StudentOnboardingDialog } from "@/compon
 import type { ParentProfile, ParentProfileList, ProfileAdminContext, StudentProfile, StudentProfileList } from "@/lib/profile-types";
 
 type StudentStatusFilter = "all" | "active" | "inactive";
-type StudentAccessFilter = "all" | "people-code" | "email" | "no-email";
+type StudentAccessFilter = "all" | "people-code" | "self-service" | "operational";
 
 export function StudentManagement() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
@@ -80,14 +80,14 @@ export function StudentManagement() {
       const matchesAccess =
         access === "all" ||
         (access === "people-code" && student.peopleCodeLoginEnabled) ||
-        (access === "email" && student.emailLoginEnabled) ||
-        (access === "no-email" && !student.emailLoginEnabled);
+        (access === "self-service" && student.selfServiceAccessEnabled) ||
+        (access === "operational" && !student.selfServiceAccessEnabled);
       return matchesQuery && matchesStatus && matchesAccess;
     });
   }, [access, query, status, students]);
 
   const activeCount = students.filter((student) => student.profileStatus === "active").length;
-  const noEmailCount = students.filter((student) => !student.emailLoginEnabled).length;
+  const noSelfServiceCount = students.filter((student) => !student.selfServiceAccessEnabled).length;
   const peopleCodeCount = students.filter((student) => student.peopleCodeLoginEnabled).length;
 
   return (
@@ -107,7 +107,7 @@ export function StudentManagement() {
       <section className="student-summary-grid" aria-label="Student profile summary">
         <SummaryCard label="Total students" value={String(students.length)} helper="Managed student profiles loaded from the profile module." icon="users" />
         <SummaryCard label="Active profiles" value={String(activeCount)} helper="Students available for ordinary platform use." icon="check" />
-        <SummaryCard label="No email login" value={String(noEmailCount)} helper="Operational student records that cannot sign in." icon="grid" />
+        <SummaryCard label="No self-service login" value={String(noSelfServiceCount)} helper="Operational student records without password access." icon="grid" />
         <SummaryCard label="People-code login" value={String(peopleCodeCount)} helper="Students with people-code + date-of-birth access enabled." icon="activity" />
       </section>
 
@@ -131,8 +131,8 @@ export function StudentManagement() {
             <select value={access} onChange={(event) => setAccess(event.target.value as StudentAccessFilter)}>
               <option value="all">All access</option>
               <option value="people-code">People code enabled</option>
-              <option value="email">Email login enabled</option>
-              <option value="no-email">No email login</option>
+              <option value="self-service">Self-service password login</option>
+              <option value="operational">No self-service login</option>
             </select>
           </label>
         </form>
@@ -182,8 +182,8 @@ export function StudentManagement() {
                       <td><AccessPills student={student} /></td>
                       <td><StatusBadge status={student.profileStatus} /></td>
                       <td>
-                        <strong>{student.emailLoginEnabled ? student.accountStatus?.replaceAll("_", " ") ?? "Pending" : "No login identity"}</strong>
-                        <span>{student.invitation?.emailDelivery?.status === "failed" ? "Email failed — attention needed" : student.invitation?.status === "pending" ? `Invite expires ${new Date(student.invitation.expiresAt).toLocaleDateString()}` : student.emailVerified ? "Email verified" : student.invitation?.status ?? "Operational record"}</span>
+                        <strong>{student.selfServiceAccessEnabled ? student.accountStatus?.replaceAll("_", " ") ?? "Pending" : "No login identity"}</strong>
+                        <span>{student.invitation?.emailDelivery?.status === "failed" ? "Email failed — attention needed" : student.invitation?.status === "pending" ? `Invite expires ${new Date(student.invitation.expiresAt).toLocaleDateString()}` : student.contactVerified ? "Contact verified" : student.invitation?.status ?? "Operational record"}</span>
                       </td>
                       <td><Link className="student-detail-link" href={`/app/admin/students/${student.id}`}>Open</Link></td>
                     </tr>
@@ -261,12 +261,12 @@ function StudentProfileCard({ student }: { student: StudentProfile }) {
 }
 
 export function AccessPills({ student }: { student: StudentProfile }) {
-  if (!student.emailLoginEnabled) {
+  if (!student.selfServiceAccessEnabled) {
     return <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">Operational record · no login</span>;
   }
   return (
     <div className="student-access-pills">
-      <span className={student.emailLoginEnabled ? "is-enabled" : "is-muted"}>Email {student.emailLoginEnabled ? "on" : "off"}</span>
+      <span className={student.selfServiceAccessEnabled ? "is-enabled" : "is-muted"}>Password {student.selfServiceAccessEnabled ? "on" : "off"}</span>
       <span className={student.peopleCodeLoginEnabled ? "is-enabled" : "is-muted"}>Code {student.peopleCodeLoginEnabled ? "on" : "off"}</span>
     </div>
   );

@@ -18,6 +18,7 @@ function profile(overrides: Partial<ParentSelfProfile> = {}): ParentSelfProfile 
     lastName: "Ackor",
     email: "parent@example.com",
     emailVerified: true,
+    contactVerified: true,
     phoneNumber: "07700000000",
     peopleCode: "STC-ABC123",
     primaryCentre: { id: "centre-1", code: "STC-001", name: "Labour Memorial Hall" },
@@ -47,12 +48,12 @@ test("parent address removes empty values and joins the locality", () => {
   })), ["1 High Street", "Slough, Berkshire", "SL1 1AA", "United Kingdom"]);
 });
 
-test("readiness identifies missing required contact and centre details", () => {
-  const readiness = parentProfileReadiness(profile({ phoneNumber: undefined, primaryCentre: undefined, emailVerified: false }));
+test("readiness accepts either contact method and identifies missing contact and centre", () => {
+  const readiness = parentProfileReadiness(profile({ email: "", phoneNumber: undefined, primaryCentre: undefined, emailVerified: false, contactVerified: false }));
   assert.equal(readiness.contactDetailsReady, false);
   assert.equal(readiness.centreAssigned, false);
-  assert.equal(readiness.emailVerified, false);
-  assert.deepEqual(readiness.missingRequiredDetails, ["phone number", "primary centre"]);
+  assert.equal(readiness.contactVerified, false);
+  assert.deepEqual(readiness.missingRequiredDetails, ["email or phone number", "primary centre"]);
 });
 
 test("household summary counts unique centres and requires a linked child for queries", () => {

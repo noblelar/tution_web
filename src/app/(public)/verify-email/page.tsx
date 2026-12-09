@@ -14,7 +14,7 @@ export default function VerifyEmailPage() {
     <AuthShell
       eyebrow="Email security"
       title="Verify your email"
-      description="Confirm your existing account email or request a fresh, one-time verification link."
+      description="Confirm an email address for your account with a one-time verification link."
     >
       <EmailVerificationConfirmation />
     </AuthShell>

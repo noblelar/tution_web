@@ -101,7 +101,8 @@ export type BackendStudentDashboard = {
     profile_status: string;
     account_status: string;
     email_verified: boolean;
-    email_login_enabled: boolean;
+    contact_verified: boolean;
+    self_service_access_enabled: boolean;
     people_code_login_enabled: boolean;
     can_manage_own_bookings: boolean;
     current_placement?: {
@@ -276,7 +277,7 @@ function assertBackendStudentDashboard(value: unknown): asserts value is Backend
   for (const key of ["preferred_name", "centre_id", "centre_code", "centre_name", "centre_time_zone"] as const) {
     optionalStringValue(student[key], `student dashboard.student.${key}`);
   }
-  for (const key of ["email_verified", "email_login_enabled", "people_code_login_enabled", "can_manage_own_bookings"] as const) {
+  for (const key of ["email_verified", "contact_verified", "self_service_access_enabled", "people_code_login_enabled", "can_manage_own_bookings"] as const) {
     booleanValue(student[key], `student dashboard.student.${key}`);
   }
   if (student.current_placement !== undefined) {
@@ -392,7 +393,8 @@ export function mapStudentDashboard(value: unknown): StudentDashboard {
       profileStatus: value.student.profile_status,
       accountStatus: value.student.account_status,
       emailVerified: value.student.email_verified,
-      emailLoginEnabled: value.student.email_login_enabled,
+      contactVerified: value.student.contact_verified,
+      selfServiceAccessEnabled: value.student.self_service_access_enabled,
       peopleCodeLoginEnabled: value.student.people_code_login_enabled,
       canManageOwnBookings: value.student.can_manage_own_bookings,
       currentPlacement: placement ? {

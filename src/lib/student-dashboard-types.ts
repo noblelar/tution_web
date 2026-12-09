@@ -28,7 +28,8 @@ export type StudentDashboardStudent = {
   profileStatus: string;
   accountStatus: string;
   emailVerified: boolean;
-  emailLoginEnabled: boolean;
+  contactVerified: boolean;
+  selfServiceAccessEnabled: boolean;
   peopleCodeLoginEnabled: boolean;
   canManageOwnBookings: boolean;
   currentPlacement?: StudentDashboardPlacement;

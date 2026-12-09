@@ -56,7 +56,7 @@ export function LoginForm({ oauthError = "", returnTo = "" }: { oauthError?: str
     const form = new FormData(event.currentTarget);
     try {
       const response = await csrfMutation("/api/auth/login", {
-        email: String(form.get("email") ?? ""),
+        identifier: String(form.get("identifier") ?? "").trim(),
         password: String(form.get("password") ?? ""),
       });
       const result = (await response.json()) as LoginResult;
@@ -155,8 +155,8 @@ export function LoginForm({ oauthError = "", returnTo = "" }: { oauthError?: str
   return (
     <div className="login-options">
       <form className="login-form auth-form" onSubmit={submitPassword}>
-        <label htmlFor="email">Email address</label>
-        <input id="email" name="email" type="email" autoComplete="username" required />
+        <label htmlFor="identifier">Email address or phone number</label>
+        <input id="identifier" name="identifier" type="text" autoComplete="username" required />
         <label htmlFor="password">Password</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required />
         <div className="auth-recovery-links">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { ContactSettings } from "@/components/auth/contact-settings";
 import type { StudentSelfProfile } from "@/lib/profile-types";
 import { studentLoginMethods, studentProfileDisplayName, studentProfileInitials, studentProfileReadiness } from "@/lib/student-profile-rules";
 
@@ -31,7 +32,10 @@ export function StudentProfile() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timeout);
+  }, [load]);
 
   const loginMethods = useMemo(() => profile ? studentLoginMethods(profile) : [], [profile]);
 
@@ -39,7 +43,7 @@ export function StudentProfile() {
   if (error || !profile) return <StudentProfileError error={error} onRetry={() => void load()} />;
 
   const readiness = studentProfileReadiness(profile);
-  const needsAttention = !readiness.ready || (profile.emailLoginEnabled && !profile.emailVerified);
+  const needsAttention = !readiness.ready;
   const queryHref = profile.primaryCentre
     ? `/app/student/feedback?centreId=${encodeURIComponent(profile.primaryCentre.id)}&tab=queries`
     : "/app/student/feedback?tab=queries";
@@ -54,6 +58,8 @@ export function StudentProfile() {
         </div>
         <button className={secondaryButton} onClick={() => void load()} type="button">Refresh</button>
       </header>
+
+      <ContactSettings />
 
       {needsAttention ? <AttentionNotice profile={profile} readiness={readiness} /> : null}
 
@@ -108,7 +114,7 @@ export function StudentProfile() {
         <ProfileCard title="Account access" description="The login methods enabled for this student identity.">
           <Detail label="Account status" value={humanStatus(profile.accountStatus)} warning={profile.accountStatus !== "active"} />
           <Detail label="Email" value={profile.email || "Not used for login"} muted={!profile.email} />
-          {profile.emailLoginEnabled ? <Detail label="Email verification" value={profile.emailVerified ? "Verified" : "Not verified"} warning={!profile.emailVerified} /> : null}
+          <Detail label="Contact verification" value={profile.contactVerified ? "Verified" : "Not verified"} warning={!profile.contactVerified} />
           <div className="grid gap-2">
             {loginMethods.length ? loginMethods.map((method) => <AccessMethod key={method} label={method} />) : <EmptyDetail title="No login method recorded" description="Ask an administrator to review your student access." />}
           </div>
@@ -128,7 +134,6 @@ function AttentionNotice({ profile, readiness }: { profile: StudentSelfProfile; 
   const reasons = [
     profile.profileStatus !== "active" ? `your student profile is ${humanStatus(profile.profileStatus).toLowerCase()}` : "",
     profile.accountStatus !== "active" ? `your account is ${humanStatus(profile.accountStatus).toLowerCase()}` : "",
-    profile.emailLoginEnabled && !profile.emailVerified ? "your login email is not verified" : "",
     ...readiness.missing.map((item) => `${item} is missing`),
   ].filter(Boolean);
   return <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" role="status"><h2 className="font-black text-amber-950">Your profile needs attention</h2><p className="mt-1 text-sm leading-6 text-amber-800">{reasons.join("; ")}.</p></section>;

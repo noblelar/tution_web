@@ -20,6 +20,7 @@ function dashboard(overrides: Partial<ParentDashboard> = {}): ParentDashboard {
       preferredName: "Nobes",
       email: "parent@example.com",
       emailVerified: true,
+      contactVerified: true,
       phoneNumber: "07700000000",
       profileStatus: "active",
       accountStatus: "active",

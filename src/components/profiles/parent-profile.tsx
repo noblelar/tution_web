@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ContactSettings } from "@/components/auth/contact-settings";
 import type { BookingContext } from "@/lib/booking-types";
 import { buildParentChildDirectory, parentChildDirectoryMetrics } from "@/lib/parent-children-rules";
 import {
@@ -58,7 +59,10 @@ export function ParentProfile() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timeout);
+  }, [load]);
 
   const children = useMemo(
     () => buildParentChildDirectory(bookings?.participants ?? [], bookings?.bookings ?? []),
@@ -75,7 +79,7 @@ export function ParentProfile() {
   const correctionHref = household.queryCentreId
     ? `/app/parent/feedback?centreId=${encodeURIComponent(household.queryCentreId)}&tab=queries`
     : "/app/parent/feedback?tab=queries";
-  const needsAttention = profile.profileStatus !== "active" || profile.accountStatus !== "active" || !profile.emailVerified || readiness.missingRequiredDetails.length > 0;
+  const needsAttention = profile.profileStatus !== "active" || profile.accountStatus !== "active" || readiness.missingRequiredDetails.length > 0;
 
   return (
     <main className="management-shell" aria-labelledby="parent-profile-title">
@@ -87,6 +91,8 @@ export function ParentProfile() {
         </div>
         <button className={secondaryButton} onClick={() => void load()} type="button">Refresh</button>
       </header>
+
+      <ContactSettings />
 
       {needsAttention ? <AttentionNotice profile={profile} readiness={readiness} /> : null}
 
@@ -102,7 +108,7 @@ export function ParentProfile() {
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusBadge active={profile.profileStatus === "active"} label={`Profile ${profile.profileStatus}`} />
-            <StatusBadge active={profile.emailVerified} label={profile.emailVerified ? "Email verified" : "Email unverified"} />
+            <StatusBadge active={profile.contactVerified} label={profile.contactVerified ? "Contact verified" : "Contact unverified"} />
           </div>
         </div>
         <div className="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2 xl:grid-cols-4 sm:p-6">
@@ -122,8 +128,9 @@ export function ParentProfile() {
         </ProfileCard>
 
         <ProfileCard title="Contact information" description="The centre uses these details for your account and essential contact.">
-          <Detail label="Email address" value={profile.email} />
+          <Detail label="Email address" value={profile.email || "Not provided"} muted={!profile.email} />
           <Detail label="Email status" value={profile.emailVerified ? "Verified" : "Not verified"} warning={!profile.emailVerified} />
+          <Detail label="Contact verification" value={profile.contactVerified ? "Verified" : "Not verified"} warning={!profile.contactVerified} />
           <Detail label="Phone number" value={profile.phoneNumber || "Not recorded"} warning={!profile.phoneNumber} />
           <Detail label="Account status" value={humanStatus(profile.accountStatus)} warning={profile.accountStatus !== "active"} />
         </ProfileCard>
@@ -171,7 +178,6 @@ function AttentionNotice({ profile, readiness }: { profile: ParentSelfProfile; r
   const reasons = [
     profile.profileStatus !== "active" ? "your parent profile is inactive" : "",
     profile.accountStatus !== "active" ? `your account is ${humanStatus(profile.accountStatus).toLowerCase()}` : "",
-    !profile.emailVerified ? "your email is not verified" : "",
     ...readiness.missingRequiredDetails.map((item) => `${item} is missing`),
   ].filter(Boolean);
   return <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5" role="status"><h2 className="font-black text-amber-950">Your profile needs attention</h2><p className="mt-1 text-sm leading-6 text-amber-800">{reasons.join("; ")}.</p></section>;

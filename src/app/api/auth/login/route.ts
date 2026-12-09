@@ -21,19 +21,21 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
+    return NextResponse.json({ error: "Identifier and password are required." }, { status: 400 });
   }
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    typeof (body as Record<string, unknown>).email !== "string" ||
-    typeof (body as Record<string, unknown>).password !== "string"
-  ) {
-    return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
+  if (typeof body !== "object" || body === null) {
+    return NextResponse.json({ error: "Identifier and password are required." }, { status: 400 });
+  }
+  const payload = body as Record<string, unknown>;
+  const identifier = typeof payload.identifier === "string" ? payload.identifier.trim() : "";
+  const email = typeof payload.email === "string" ? payload.email.trim() : "";
+  const password = typeof payload.password === "string" ? payload.password : "";
+  if ((!identifier && !email) || (identifier && email) || !password) {
+    return NextResponse.json({ error: "Provide one identifier and a password." }, { status: 400 });
   }
   const backendResponse = await callBackend(
     "/v1/auth/login",
-    { method: "POST", body: JSON.stringify(body) },
+    { method: "POST", body: JSON.stringify({ identifier: identifier || email, password }) },
     request,
   );
 

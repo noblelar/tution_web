@@ -1,9 +1,14 @@
-export type AccountRecoveryRequestInput = {
-  email: string;
-};
+export type AccountRecoveryRequestInput =
+  | { identifier: string }
+  | { email: string };
 
 export type PasswordResetConfirmationInput = {
   token: string;
+  newPassword: string;
+};
+
+export type PhonePasswordResetConfirmationInput = {
+  code: string;
   newPassword: string;
 };
 

@@ -5,7 +5,7 @@ export type ParentProfileReadiness = {
   contactDetailsReady: boolean;
   addressRecorded: boolean;
   centreAssigned: boolean;
-  emailVerified: boolean;
+  contactVerified: boolean;
   missingRequiredDetails: string[];
 };
 
@@ -37,13 +37,14 @@ export function formatParentAddress(profile: ParentSelfProfile): string[] {
 
 export function parentProfileReadiness(profile: ParentSelfProfile): ParentProfileReadiness {
   const missingRequiredDetails: string[] = [];
-  if (!profile.phoneNumber?.trim()) missingRequiredDetails.push("phone number");
+  const hasContactMethod = Boolean(profile.email.trim() || profile.phoneNumber?.trim());
+  if (!hasContactMethod) missingRequiredDetails.push("email or phone number");
   if (!profile.primaryCentre) missingRequiredDetails.push("primary centre");
   return {
-    contactDetailsReady: Boolean(profile.email.trim() && profile.phoneNumber?.trim()),
+    contactDetailsReady: hasContactMethod,
     addressRecorded: formatParentAddress(profile).length > 0,
     centreAssigned: Boolean(profile.primaryCentre),
-    emailVerified: profile.emailVerified,
+    contactVerified: profile.contactVerified,
     missingRequiredDetails,
   };
 }

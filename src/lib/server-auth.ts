@@ -366,6 +366,6 @@ export async function backendErrorMessage(
 }
 
 export function publicBackendError(status: number): string {
-  if (status === 401 || status === 429) return "Invalid email or password.";
+  if (status === 401 || status === 429) return "Invalid email, phone number, or password.";
   return "Authentication is temporarily unavailable.";
 }

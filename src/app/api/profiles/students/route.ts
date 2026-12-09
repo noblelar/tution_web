@@ -12,12 +12,12 @@ export async function GET(request: NextRequest) {
   const search = request.nextUrl.searchParams.get("search")?.trim();
   const status = request.nextUrl.searchParams.get("status")?.trim();
   const peopleCodeLoginEnabled = request.nextUrl.searchParams.get("peopleCodeLoginEnabled")?.trim();
-  const withoutEmail = request.nextUrl.searchParams.get("withoutEmail")?.trim();
+  const withoutSelfService = request.nextUrl.searchParams.get("withoutSelfService")?.trim();
 
   if (search) params.set("search", search);
   if (status) params.set("status", status);
   if (peopleCodeLoginEnabled) params.set("people_code_login_enabled", peopleCodeLoginEnabled);
-  if (withoutEmail) params.set("without_email", withoutEmail);
+  if (withoutSelfService) params.set("without_self_service_access", withoutSelfService);
 
   const query = params.size ? `?${params.toString()}` : "";
   const call = await callProtectedBackend(request, `/v1/profiles/students${query}`, { method: "GET" });

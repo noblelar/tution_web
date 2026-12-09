@@ -3,14 +3,14 @@ import { test } from "node:test";
 
 import {
   canReissueProfileInvitation,
-  studentEmailRequired,
+  studentContactRequired,
   validOtherRelationshipDescription,
 } from "./profile-onboarding-rules";
 
 test("student email is required only without a selected guardian", () => {
-  assert.equal(studentEmailRequired(""), true);
-  assert.equal(studentEmailRequired("   "), true);
-  assert.equal(studentEmailRequired("guardian-profile-id"), false);
+  assert.equal(studentContactRequired(""), true);
+  assert.equal(studentContactRequired("   "), true);
+  assert.equal(studentContactRequired("guardian-profile-id"), false);
 });
 
 test("Other relationship requires a short one-to-three-word description", () => {

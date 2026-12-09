@@ -26,9 +26,44 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
 export async function POST(request: NextRequest, context: RouteContext) {
   if (!verifyMutationRequest(request)) return NextResponse.json({ error: "Request verification failed." }, { status: 403 });
-  if (request.nextUrl.searchParams.get("action") !== "reissue") return NextResponse.json({ error: "Unknown action." }, { status: 404 });
   const { studentProfileID } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(studentProfileID)) return NextResponse.json({ error: "Student profile is invalid." }, { status: 400 });
-  const call = await callProtectedBackend(request, `/v1/profiles/students/${encodeURIComponent(studentProfileID)}/invitation/reissue`, { method: "POST" });
-  return protectedJsonResponse(call, (body) => mapTutorInvitation(body as BackendTutorInvitation));
+  const action = request.nextUrl.searchParams.get("action");
+  if (action === "reissue") {
+    const activationChannel = request.nextUrl.searchParams.get("activationChannel");
+    const query = activationChannel ? `?activation_channel=${encodeURIComponent(activationChannel)}` : "";
+    const call = await callProtectedBackend(request, `/v1/profiles/students/${encodeURIComponent(studentProfileID)}/invitation/reissue${query}`, { method: "POST" });
+    return protectedJsonResponse(call, (body) => mapTutorInvitation(body as BackendTutorInvitation));
+  }
+  if (action === "activate-email") {
+    let input: Record<string, unknown> = {};
+    try {
+      input = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Email activation details are invalid." }, { status: 400 });
+    }
+    const email = typeof input.email === "string" ? input.email.trim() : "";
+    const call = await callProtectedBackend(
+      request,
+      `/v1/profiles/students/${encodeURIComponent(studentProfileID)}/activation/email`,
+      { method: "POST", body: JSON.stringify({ email }) },
+    );
+    return protectedJsonResponse(call, (body) => mapStudentProfile(body as BackendStudentProfile));
+  }
+  if (action === "activate-phone") {
+    let input: Record<string, unknown> = {};
+    try {
+      input = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Phone activation details are invalid." }, { status: 400 });
+    }
+    const phoneNumber = typeof input.phoneNumber === "string" ? input.phoneNumber.trim() : "";
+    const call = await callProtectedBackend(
+      request,
+      `/v1/profiles/students/${encodeURIComponent(studentProfileID)}/activation/phone`,
+      { method: "POST", body: JSON.stringify({ phone_number: phoneNumber || undefined }) },
+    );
+    return protectedJsonResponse(call, (body) => mapStudentProfile(body as BackendStudentProfile));
+  }
+  return NextResponse.json({ error: "Unknown action." }, { status: 404 });
 }

@@ -111,6 +111,7 @@ export type BackendParentDashboard = {
     preferred_name?: string;
     email: string;
     email_verified: boolean;
+    contact_verified: boolean;
     phone_number?: string;
     profile_status: string;
     account_status: string;
@@ -394,6 +395,7 @@ function assertBackendParentDashboard(value: unknown): asserts value is BackendP
   optionalStringValue(parent.preferred_name, "parent dashboard.parent.preferred_name");
   optionalStringValue(parent.phone_number, "parent dashboard.parent.phone_number");
   booleanValue(parent.email_verified, "parent dashboard.parent.email_verified");
+  booleanValue(parent.contact_verified, "parent dashboard.parent.contact_verified");
 
   const household = recordValue(dashboard.household, "parent dashboard.household");
   for (const key of ["linked_children", "centres", "children_with_login"] as const) {
@@ -456,6 +458,7 @@ export function mapParentDashboard(value: unknown): ParentDashboard {
       preferredName: value.parent.preferred_name,
       email: value.parent.email,
       emailVerified: value.parent.email_verified,
+      contactVerified: value.parent.contact_verified,
       phoneNumber: value.parent.phone_number,
       profileStatus: value.parent.profile_status,
       accountStatus: value.parent.account_status,

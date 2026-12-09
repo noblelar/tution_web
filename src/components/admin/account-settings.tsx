@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/dashboard";
+import { ContactSettings } from "@/components/auth/contact-settings";
 
 type CurrentUser = {
   user?: {
@@ -62,13 +63,14 @@ export function AccountSettings() {
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       {currentUser ? (
+        <>
         <section className="student-detail-grid">
           <article className="student-detail-card">
             <h2>Your account</h2>
             <p>This information comes from the authenticated session and is safe to display in the dashboard.</p>
             <dl>
               <div><dt>Name</dt><dd>{currentUser.firstName} {currentUser.lastName}</dd></div>
-              <div><dt>Email</dt><dd>{currentUser.email}</dd></div>
+              <div><dt>Email</dt><dd>{currentUser.email || "No verified email address"}</dd></div>
               <div><dt>Roles</dt><dd>{roleSummary}</dd></div>
               <div><dt>User ID</dt><dd><code>{currentUser.id}</code></dd></div>
             </dl>
@@ -95,6 +97,8 @@ export function AccountSettings() {
             </p>
           </article>
         </section>
+        <ContactSettings />
+        </>
       ) : null}
     </main>
   );

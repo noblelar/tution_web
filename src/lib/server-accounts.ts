@@ -7,6 +7,8 @@ import {
   Invitation,
   InvitationDelivery,
   InvitationEmailDelivery,
+  ManagedContact,
+  PhoneVerificationDelivery,
   ManagedAccount,
   ProvisionAccountResult,
   RoleGrant,
@@ -28,9 +30,27 @@ export type BackendInvitationEmailDelivery = {
 };
 export type BackendInvitation = {
   id: string;
+  purpose?: string;
+  activation_channel?: "email" | "phone";
   status: string;
   expires_at: string;
   email_delivery?: BackendInvitationEmailDelivery;
+  phone_delivery?: BackendPhoneVerificationDelivery;
+};
+export type BackendPhoneVerificationDelivery = {
+  delivery_status?: PhoneVerificationDelivery["deliveryStatus"];
+  status: PhoneVerificationDelivery["status"];
+  challenge_id?: string;
+  expires_at?: string;
+  failure_category?: string;
+};
+export type BackendManagedContact = {
+  id: string;
+  type: "email" | "phone";
+  value: string;
+  status: ManagedContact["status"];
+  verified_at?: string;
+  preferred: boolean;
 };
 export type BackendManagedAccount = {
   id: string;
@@ -39,6 +59,7 @@ export type BackendManagedAccount = {
   last_name: string;
   email: string;
   phone_number?: string;
+  contacts?: BackendManagedContact[];
   account_status: string;
   roles: BackendRoleGrant[];
   centres: BackendCentre[];
@@ -50,7 +71,8 @@ export type BackendManagedAccount = {
 };
 export type BackendInvitationDelivery = {
   invitation_id: string;
-  activation_url: string;
+  activation_channel?: "email" | "phone";
+  activation_url?: string;
   expires_at: string;
 };
 export type BackendProvisionResult = {
@@ -97,9 +119,22 @@ function mapRole(role: BackendRoleGrant): RoleGrant {
 function mapInvitation(invitation: BackendInvitation): Invitation {
   return {
     id: invitation.id,
+    purpose: invitation.purpose,
+    activationChannel: invitation.activation_channel ?? "email",
     status: invitation.status,
     expiresAt: invitation.expires_at,
     emailDelivery: invitation.email_delivery ? mapInvitationEmailDelivery(invitation.email_delivery) : undefined,
+    phoneDelivery: invitation.phone_delivery ? mapPhoneVerificationDelivery(invitation.phone_delivery) : undefined,
+  };
+}
+
+function mapPhoneVerificationDelivery(delivery: BackendPhoneVerificationDelivery): PhoneVerificationDelivery {
+  return {
+    deliveryStatus: delivery.delivery_status,
+    status: delivery.status,
+    challengeId: delivery.challenge_id,
+    expiresAt: delivery.expires_at,
+    failureCategory: delivery.failure_category,
   };
 }
 
@@ -122,6 +157,14 @@ export function mapManagedAccount(account: BackendManagedAccount): ManagedAccoun
     lastName: account.last_name,
     email: account.email,
     phoneNumber: account.phone_number,
+    contacts: (account.contacts ?? []).map((contact) => ({
+      id: contact.id,
+      type: contact.type,
+      value: contact.value,
+      status: contact.status,
+      verifiedAt: contact.verified_at,
+      preferred: contact.preferred,
+    })),
     accountStatus: account.account_status,
     roles: account.roles.map(mapRole),
     centres: account.centres.map(mapCentre),
@@ -136,7 +179,8 @@ export function mapManagedAccount(account: BackendManagedAccount): ManagedAccoun
 export function mapInvitationDelivery(invitation: BackendInvitationDelivery): InvitationDelivery {
   return {
     invitationId: invitation.invitation_id,
-    activationUrl: invitation.activation_url,
+    activationChannel: invitation.activation_channel ?? "email",
+    activationUrl: invitation.activation_url ?? "",
     expiresAt: invitation.expires_at,
   };
 }

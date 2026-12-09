@@ -23,6 +23,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (request.nextUrl.searchParams.get("action") !== "reissue") return NextResponse.json({ error: "Unknown action." }, { status: 404 });
   const { parentProfileID } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(parentProfileID)) return NextResponse.json({ error: "Parent profile is invalid." }, { status: 400 });
-  const call = await callProtectedBackend(request, `/v1/profiles/parents/${encodeURIComponent(parentProfileID)}/invitation/reissue`, { method: "POST" });
+  const activationChannel = request.nextUrl.searchParams.get("activationChannel");
+  const query = activationChannel ? `?activation_channel=${encodeURIComponent(activationChannel)}` : "";
+  const call = await callProtectedBackend(request, `/v1/profiles/parents/${encodeURIComponent(parentProfileID)}/invitation/reissue${query}`, { method: "POST" });
   return protectedJsonResponse(call, (body) => mapTutorInvitation(body as BackendTutorInvitation));
 }

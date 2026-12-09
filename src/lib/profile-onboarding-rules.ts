@@ -1,7 +1,7 @@
 // UI affordances mirror backend validation; the Go API remains authoritative.
 export const otherRelationshipPattern = String.raw`\S+(\s+\S+){0,2}`;
 
-export function studentEmailRequired(parentProfileId: string): boolean {
+export function studentContactRequired(parentProfileId: string): boolean {
   return parentProfileId.trim() === "";
 }
 

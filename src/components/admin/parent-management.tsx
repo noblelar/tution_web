@@ -169,7 +169,7 @@ export function ParentManagement() {
                       <td><span className={`student-status-badge is-${parent.profileStatus}`}>{parent.profileStatus}</span></td>
                       <td>
                         <strong>{parent.accountStatus?.replaceAll("_", " ") ?? "Unknown"}</strong>
-                        <span>{parent.invitation?.emailDelivery?.status === "failed" ? "Email failed — attention needed" : parent.invitation?.status === "pending" ? `Invite expires ${new Date(parent.invitation.expiresAt).toLocaleDateString()}` : parent.emailVerified ? "Email verified" : parent.invitation?.status ?? "Email not verified"}</span>
+                        <span>{parent.invitation?.emailDelivery?.status === "failed" ? "Email failed — attention needed" : parent.invitation?.status === "pending" ? `Invite expires ${new Date(parent.invitation.expiresAt).toLocaleDateString()}` : parent.contactVerified ? "Contact verified" : parent.invitation?.status ?? "Contact not verified"}</span>
                       </td>
                       <td><Link className="student-detail-link" href={`/app/admin/parents/${parent.id}`}>Open</Link></td>
                     </tr>
@@ -186,7 +186,7 @@ export function ParentManagement() {
           <Icon name="plus" size={18} />
           <div>
             <h2>Parent and family onboarding</h2>
-            <p>Create a parent profile on its own, or create a parent and student together when the child does not need an email login.</p>
+            <p>Create a parent profile on its own, or create a parent and student together when the child does not need a separate self-service login.</p>
             <div className="onboarding-action-row">
               <button className="student-primary-action" onClick={() => setParentDialogOpen(true)} type="button">Onboard parent</button>
               <button className="student-secondary-action" onClick={() => setFamilyDialogOpen(true)} type="button">Onboard parent + student</button>

@@ -19,7 +19,11 @@ import {
   TutorManagementContext,
   TutorOnboardingResult,
 } from "@/lib/profile-types";
-import { BackendManagedAccount, mapManagedAccount } from "@/lib/server-accounts";
+import {
+  BackendManagedAccount,
+  BackendPhoneVerificationDelivery,
+  mapManagedAccount,
+} from "@/lib/server-accounts";
 
 export type BackendParentStudentLink = {
   id: string;
@@ -49,6 +53,7 @@ export type BackendParentProfile = {
   account_email?: string;
   account_status?: string;
   email_verified?: boolean;
+  contact_verified?: boolean;
   invitation?: BackendTutorProfile["invitation"];
   primary_centre_id?: string;
   people_code: string;
@@ -76,6 +81,7 @@ export type BackendParentSelfProfile = {
   preferred_name?: string;
   email: string;
   email_verified: boolean;
+  contact_verified: boolean;
   phone_number?: string;
   people_code: string;
   primary_centre?: {
@@ -121,6 +127,8 @@ export type BackendTutorProfile = {
   pending_deletion_reason?: string;
   invitation?: {
     id: string;
+    purpose?: string;
+    activation_channel?: "email" | "phone";
     status: string;
     expires_at: string;
     email_delivery?: {
@@ -131,6 +139,7 @@ export type BackendTutorProfile = {
       failed_at?: string;
       failure_category?: string;
     };
+    phone_delivery?: BackendPhoneVerificationDelivery;
   };
 };
 
@@ -140,6 +149,8 @@ export type BackendTutorProfileList = {
 
 export type BackendTutorInvitation = {
   id: string;
+  purpose?: string;
+  activation_channel?: "email" | "phone";
   status: string;
   expires_at: string;
   email_delivery: {
@@ -150,6 +161,7 @@ export type BackendTutorInvitation = {
     failed_at?: string;
     failure_category?: string;
   };
+  phone_delivery?: BackendPhoneVerificationDelivery;
 };
 
 export type BackendTutorOnboardingResult = {
@@ -182,6 +194,7 @@ export type BackendStudentProfile = {
   account_email?: string;
   account_status?: string;
   email_verified?: boolean;
+  contact_verified?: boolean;
   invitation?: BackendTutorProfile["invitation"];
   primary_centre_id?: string;
   people_code: string;
@@ -194,7 +207,7 @@ export type BackendStudentProfile = {
   academic_year_group?: string;
   referral_source?: string;
   notes?: string;
-  email_login_enabled: boolean;
+  self_service_access_enabled: boolean;
   people_code_login_enabled: boolean;
   profile_status: string;
 };
@@ -230,7 +243,8 @@ export type BackendStudentSelfProfile = {
     academic_level_name: string;
     academic_level_status: string;
   };
-  email_login_enabled: boolean;
+  self_service_access_enabled: boolean;
+  contact_verified: boolean;
   people_code_login_enabled: boolean;
   can_manage_own_bookings: boolean;
   profile_status: string;
@@ -308,6 +322,7 @@ export function mapParentProfile(parent: BackendParentProfile): ParentProfile {
     accountEmail: parent.account_email,
     accountStatus: parent.account_status,
     emailVerified: parent.email_verified === true,
+    contactVerified: parent.contact_verified === true,
     invitation: parent.invitation ? mapProfileInvitationStatus(parent.invitation) : undefined,
     primaryCentreId: parent.primary_centre_id,
     peopleCode: parent.people_code,
@@ -337,6 +352,7 @@ export function mapParentSelfProfile(parent: BackendParentSelfProfile): ParentSe
     preferredName: parent.preferred_name,
     email: parent.email,
     emailVerified: parent.email_verified,
+    contactVerified: parent.contact_verified,
     phoneNumber: parent.phone_number,
     peopleCode: parent.people_code,
     primaryCentre: parent.primary_centre
@@ -389,6 +405,8 @@ export function mapTutorProfile(tutor: BackendTutorProfile): TutorProfile {
     invitation: tutor.invitation
       ? {
           id: tutor.invitation.id,
+          purpose: tutor.invitation.purpose,
+          activationChannel: tutor.invitation.activation_channel,
           status: tutor.invitation.status,
           expiresAt: tutor.invitation.expires_at,
           emailDelivery: tutor.invitation.email_delivery
@@ -401,6 +419,15 @@ export function mapTutorProfile(tutor: BackendTutorProfile): TutorProfile {
                 failureCategory: tutor.invitation.email_delivery.failure_category,
               }
             : undefined,
+          phoneDelivery: tutor.invitation.phone_delivery
+            ? {
+                deliveryStatus: tutor.invitation.phone_delivery.delivery_status,
+                status: tutor.invitation.phone_delivery.status,
+                challengeId: tutor.invitation.phone_delivery.challenge_id,
+                expiresAt: tutor.invitation.phone_delivery.expires_at,
+                failureCategory: tutor.invitation.phone_delivery.failure_category,
+              }
+            : undefined,
         }
       : undefined,
   };
@@ -409,6 +436,8 @@ export function mapTutorProfile(tutor: BackendTutorProfile): TutorProfile {
 function mapProfileInvitationStatus(invitation: NonNullable<BackendTutorProfile["invitation"]>) {
   return {
     id: invitation.id,
+    purpose: invitation.purpose,
+    activationChannel: invitation.activation_channel,
     status: invitation.status,
     expiresAt: invitation.expires_at,
     emailDelivery: invitation.email_delivery
@@ -419,6 +448,15 @@ function mapProfileInvitationStatus(invitation: NonNullable<BackendTutorProfile[
           smtpAcceptedAt: invitation.email_delivery.smtp_accepted_at,
           failedAt: invitation.email_delivery.failed_at,
           failureCategory: invitation.email_delivery.failure_category,
+        }
+      : undefined,
+    phoneDelivery: invitation.phone_delivery
+      ? {
+          deliveryStatus: invitation.phone_delivery.delivery_status,
+          status: invitation.phone_delivery.status,
+          challengeId: invitation.phone_delivery.challenge_id,
+          expiresAt: invitation.phone_delivery.expires_at,
+          failureCategory: invitation.phone_delivery.failure_category,
         }
       : undefined,
   };
@@ -439,6 +477,8 @@ export function mapTutorOnboardingResult(result: BackendTutorOnboardingResult): 
 export function mapTutorInvitation(invitation: BackendTutorInvitation): TutorInvitation {
   return {
     id: invitation.id,
+    purpose: invitation.purpose,
+    activationChannel: invitation.activation_channel,
     status: invitation.status,
     expiresAt: invitation.expires_at,
     emailDelivery: {
@@ -449,6 +489,15 @@ export function mapTutorInvitation(invitation: BackendTutorInvitation): TutorInv
       failedAt: invitation.email_delivery.failed_at,
       failureCategory: invitation.email_delivery.failure_category,
     },
+    phoneDelivery: invitation.phone_delivery
+      ? {
+          deliveryStatus: invitation.phone_delivery.delivery_status,
+          status: invitation.phone_delivery.status,
+          challengeId: invitation.phone_delivery.challenge_id,
+          expiresAt: invitation.phone_delivery.expires_at,
+          failureCategory: invitation.phone_delivery.failure_category,
+        }
+      : undefined,
   };
 }
 
@@ -479,6 +528,7 @@ export function mapStudentProfile(student: BackendStudentProfile): StudentProfil
     accountEmail: student.account_email,
     accountStatus: student.account_status,
     emailVerified: student.email_verified === true,
+    contactVerified: student.contact_verified === true,
     invitation: student.invitation ? mapProfileInvitationStatus(student.invitation) : undefined,
     primaryCentreId: student.primary_centre_id,
     peopleCode: student.people_code,
@@ -491,7 +541,7 @@ export function mapStudentProfile(student: BackendStudentProfile): StudentProfil
     academicYearGroup: student.academic_year_group,
     referralSource: student.referral_source,
     notes: student.notes,
-    emailLoginEnabled: student.email_login_enabled,
+    selfServiceAccessEnabled: student.self_service_access_enabled,
     peopleCodeLoginEnabled: student.people_code_login_enabled,
     profileStatus: student.profile_status,
   };
@@ -513,6 +563,7 @@ export function mapStudentSelfProfile(student: BackendStudentSelfProfile): Stude
     academicYearGroup: student.academic_year_group,
     email: student.email,
     emailVerified: student.email_verified,
+    contactVerified: student.contact_verified,
     peopleCode: student.people_code,
     primaryCentre: student.primary_centre
       ? {
@@ -533,7 +584,7 @@ export function mapStudentSelfProfile(student: BackendStudentSelfProfile): Stude
           academicLevelStatus: student.current_placement.academic_level_status,
         }
       : undefined,
-    emailLoginEnabled: student.email_login_enabled,
+    selfServiceAccessEnabled: student.self_service_access_enabled,
     peopleCodeLoginEnabled: student.people_code_login_enabled,
     canManageOwnBookings: student.can_manage_own_bookings,
     profileStatus: student.profile_status,

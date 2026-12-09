@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { ContactSettings } from "@/components/auth/contact-settings";
+
 type MFAStatus = { enabled: boolean; required: boolean; error?: string };
 type Enrollment = { secret: string; otpAuthUri: string; expiresAt: string; error?: string };
 
@@ -93,6 +95,8 @@ export function TutorAccountSettings() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight" id="tutor-settings-title">Security settings</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Add an authenticator app to protect your tutor account with a second verification step at sign-in.</p>
       </header>
+
+      <ContactSettings />
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-start sm:justify-between">
