@@ -134,8 +134,8 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
         <h1 id="tutor-management-title" className="!text-lg font-black tracking-tight text-slate-950">Tutors</h1>
         <dl className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Tutor profile summary">
           <SummaryStat label="Total" value={tutors.length} tooltip="Tutor profiles available to the organization" />
-          <SummaryStat label="Active" value={activeCount} tooltip="Tutors available for academic capability setup" />
-          <SummaryStat label="Pending" value={pendingCount} tooltip="Tutor accounts awaiting invitation activation" />
+          <SummaryStat label="Active accounts" value={activeCount} tooltip="Tutors available for academic capability setup" />
+          <SummaryStat label="Pending activation" value={pendingCount} tooltip="Tutor accounts awaiting invitation activation" />
           <SummaryStat label="Restricted" value={restrictedCount} tooltip="Tutor accounts currently suspended or disabled" />
           <SummaryStat label="Delivery issues" value={deliveryIssueCount} tooltip="Pending invitations whose latest email attempt failed" />
         </dl>
@@ -156,25 +156,25 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
       ) : null}
 
       <section className="student-directory-panel" aria-label="Tutor directory">
-        <form className="student-toolbar" onSubmit={(event: FormEvent) => event.preventDefault()}>
-          <label className="student-search">
+        <form className="grid gap-3 border-b border-[#f2f1f2] p-4 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_11rem_12rem]" onSubmit={(event: FormEvent) => event.preventDefault()}>
+          <label className="flex h-11 items-center gap-2 rounded-lg border border-[#f1a88f] px-3 text-[var(--dashboard-orange)] sm:col-span-2 lg:col-span-1 lg:h-10">
             <Icon name="search" size={16} />
-            <span className="visually-hidden">Search tutors</span>
-            <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search by name, email, phone, or centre" type="search" />
+            <span className="sr-only">Search tutors</span>
+            <input className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search by name, email, phone, or centre" type="search" />
           </label>
-          <label>
-            <span>Account status</span>
-            <select value={status} onChange={(event) => { setStatus(event.target.value as TutorStatusFilter); setPage(1); }}>
-              <option value="all">All statuses</option>
+          <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+            <span>Login account</span>
+            <select className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 lg:h-10" value={status} onChange={(event) => { setStatus(event.target.value as TutorStatusFilter); setPage(1); }}>
+              <option value="all">All accounts</option>
               <option value="active">Active</option>
               <option value="pending_activation">Pending activation</option>
               <option value="suspended">Suspended</option>
               <option value="disabled">Disabled</option>
             </select>
           </label>
-          <label>
+          <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
             <span>Centre</span>
-            <select value={centreId} onChange={(event) => { setCentreId(event.target.value); setPage(1); }}>
+            <select className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 lg:h-10" value={centreId} onChange={(event) => { setCentreId(event.target.value); setPage(1); }}>
               <option value="all">All centres</option>
               {centres.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
@@ -193,24 +193,24 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
 
         {filteredTutors.length > 0 ? (
           <>
-            <div className="student-table-wrap">
-              <table className="student-table">
-                <thead>
+            <div className="border-t border-[#f2f1f2]">
+              <table className="w-full border-collapse max-sm:block">
+                <thead className="max-sm:hidden">
                   <tr>
-                    <th scope="col">Tutor</th>
-                    <th scope="col">Primary centre</th>
-                    <th scope="col">Profile</th>
-                    <th scope="col">Action</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500" scope="col">Tutor</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500" scope="col">Primary centre</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500" scope="col">Profile status</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500" scope="col">Action</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="max-sm:block">
                   {pageTutors.map((tutor) => {
                     const expanded = expandedTutorIds.includes(tutor.id);
                     const detailsId = `tutor-details-${tutor.id}`;
                     return (
                       <Fragment key={tutor.id}>
-                        <tr>
-                          <td>
+                        <tr className="max-sm:grid max-sm:gap-3 max-sm:border-b max-sm:border-slate-100 max-sm:p-4">
+                          <td className="border-b border-[#f2f1f2] px-4 py-3 align-middle text-sm text-slate-900 max-sm:block max-sm:border-0 max-sm:p-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <strong>{displayName(tutor)}</strong>
                               {tutor.invitation?.emailDelivery?.status === "failed" ? (
@@ -220,10 +220,14 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
                               ) : null}
                             </div>
                           </td>
-                          <td><strong>{tutor.primaryCentreName ?? "Not assigned"}</strong></td>
-                          <td><StatusBadge status={tutor.profileStatus} /></td>
-                          <td>
-                            <div className="flex flex-wrap items-center gap-2">
+                          <td data-label="Primary centre" className={tutorCellClasses}>
+                            <span>{tutor.primaryCentreName ?? "Not assigned"}</span>
+                          </td>
+                          <td data-label="Profile status" className={tutorCellClasses}>
+                            <StatusBadge status={tutor.profileStatus} />
+                          </td>
+                          <td className="border-b border-[#f2f1f2] px-4 py-3 align-middle max-sm:block max-sm:border-0 max-sm:p-0">
+                            <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2">
                               <button
                                 aria-controls={detailsId}
                                 aria-expanded={expanded}
@@ -233,13 +237,13 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
                               >
                                 {expanded ? "Hide details" : "Details"}
                               </button>
-                              <Link className="student-detail-link" href={`/app/admin/tutors?tutor=${tutor.id}`}>Open</Link>
+                              <Link className={openLinkClasses} href={`/app/admin/tutors?tutor=${tutor.id}`}>Open</Link>
                             </div>
                           </td>
                         </tr>
                         {expanded ? (
-                          <tr id={detailsId}>
-                            <td colSpan={4} className="bg-slate-50">
+                          <tr id={detailsId} className="max-sm:block">
+                            <td colSpan={4} className="bg-slate-50 px-4 py-4 max-sm:block">
                               <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 <div>
                                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Email</dt>
@@ -260,7 +264,7 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
                                   <dd className="text-sm text-slate-900">{tutor.phoneNumber ?? "Not recorded"}</dd>
                                 </div>
                                 <div>
-                                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Account</dt>
+                                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Login account</dt>
                                   <dd><AccountStatus status={tutor.accountStatus} /></dd>
                                 </div>
                                 {tutor.preferredName ? (
@@ -329,7 +333,11 @@ export function TutorManagement({ pendingAccountDeleted = false }: { pendingAcco
   );
 }
 
-const detailToggleClasses = "rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
+const tutorCellClasses = "border-b border-[#f2f1f2] px-4 py-3 align-middle text-sm text-slate-900 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:border-0 max-sm:p-0 max-sm:before:text-xs max-sm:before:font-semibold max-sm:before:text-slate-500 max-sm:before:content-[attr(data-label)]";
+
+const detailToggleClasses = "inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:py-1.5";
+
+const openLinkClasses = "inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-semibold text-[var(--dashboard-orange)] hover:underline focus:outline-none focus:ring-4 focus:ring-orange-100 sm:min-h-8 sm:px-1";
 
 const pendingDeleteButtonClasses = "rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100 disabled:cursor-not-allowed disabled:opacity-60";
 
