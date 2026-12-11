@@ -26,6 +26,12 @@ type CapabilityStatusFilter = "all" | "active" | "inactive";
 
 const emptyDraft: CapabilityDraft = { subjectId: "", academicLevelId: "", isPrimarySubject: false };
 
+const cardClass = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
+const primaryButtonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10";
+const neutralActionClass = "inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-xs";
+const destructiveActionClass = "inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8";
+const cellClass = "px-3 py-3 align-middle text-sm text-slate-800 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:px-0 max-sm:py-2 max-sm:before:text-xs max-sm:before:font-semibold max-sm:before:text-slate-500 max-sm:before:content-[attr(data-label)]";
+
 export function TutorCapabilities({ tutorProfileId, preferredCentreId }: { tutorProfileId: string; preferredCentreId?: string }) {
   const [centres, setCentres] = useState<Centre[]>([]);
   const [centreId, setCentreId] = useState("");
@@ -193,73 +199,97 @@ export function TutorCapabilities({ tutorProfileId, preferredCentreId }: { tutor
   const canAdd = Boolean(activeLevels.length && activeSubjects.length && centreId);
 
   return (
-    <article className="student-detail-card is-wide">
-      <div className="student-onboarding-next">
-        <Icon name="book" size={18} />
+    <article className={cardClass}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2>Teaching capabilities</h2>
-          <p>{activeCount} active subject-and-level combination{activeCount === 1 ? "" : "s"}. Capabilities are shared across Tution and authorized through the selected centre.</p>
+          <h3 className="text-base font-semibold text-slate-950">Teaching capabilities</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            {activeCount} active subject and level {activeCount === 1 ? "pairing" : "pairings"}. Each one is authorised through the centre selected below.
+          </p>
         </div>
-        <button className="student-primary-action" disabled={!canAdd || pending !== ""} onClick={openCreate} type="button">
+        <button className={primaryButtonClass} disabled={!canAdd || pending !== ""} onClick={openCreate} type="button">
           <Icon name="plus" size={16} /> Assign capability
         </button>
       </div>
 
-      <label className="scope-control">
-        Authorize through centre
-        <select disabled={loading || pending !== ""} onChange={(event) => void changeCentre(event.target.value)} value={centreId}>
-          {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name} ({centre.code})</option>)}
-        </select>
-      </label>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+          Authorised centre
+          <select
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 disabled:opacity-60"
+            disabled={loading || pending !== ""}
+            onChange={(event) => void changeCentre(event.target.value)}
+            value={centreId}
+          >
+            {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name} ({centre.code})</option>)}
+          </select>
+        </label>
+        <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+          Show
+          <select
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 disabled:opacity-60"
+            disabled={loading || pending !== ""}
+            onChange={(event) => setStatusFilter(event.target.value as CapabilityStatusFilter)}
+            value={statusFilter}
+          >
+            <option value="all">All capabilities</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+          </select>
+        </label>
+      </div>
 
-      <label className="scope-control">
-        Capability history
-        <select disabled={loading || pending !== ""} onChange={(event) => setStatusFilter(event.target.value as CapabilityStatusFilter)} value={statusFilter}>
-          <option value="all">All capabilities</option>
-          <option value="active">Active only</option>
-          <option value="inactive">Inactive only</option>
-        </select>
-      </label>
-
-      {loading ? <p className="student-state-message">Loading teaching capabilities…</p> : null}
-      {error && !dialogOpen && !deactivationTarget ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="student-state-message" role="status">{notice}</p> : null}
+      {loading ? <p className="mt-4 text-sm text-slate-600">Loading teaching capabilities…</p> : null}
+      {error && !dialogOpen && !deactivationTarget ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p> : null}
+      {notice ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status">{notice}</p> : null}
       {!loading && !capabilities.length ? <p className="empty-state">No teaching capabilities have been assigned to this tutor yet.</p> : null}
-      {!loading && capabilities.length > 0 && !visibleCapabilities.length ? <p className="empty-state">No capabilities match the selected history filter.</p> : null}
+      {!loading && capabilities.length > 0 && !visibleCapabilities.length ? <p className="empty-state">No capabilities match the selected filter.</p> : null}
 
       {visibleCapabilities.length ? (
-        <div className="student-table-wrap">
-          <table className="student-table">
-            <thead>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-left max-sm:block">
+            <thead className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500 max-sm:sr-only">
               <tr>
-                <th scope="col">Subject</th>
-                <th scope="col">Academic level</th>
-                <th scope="col">Priority</th>
-                <th scope="col">Catalogue</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+                <th className="px-3 py-2" scope="col">Subject</th>
+                <th className="px-3 py-2" scope="col">Level</th>
+                <th className="px-3 py-2" scope="col">Role</th>
+                <th className="px-3 py-2" scope="col">Availability in catalogue</th>
+                <th className="px-3 py-2" scope="col">Status</th>
+                <th className="px-3 py-2" scope="col">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {visibleCapabilities.map((capability) => (
-                <tr key={capability.id}>
-                  <td><strong>{capability.subjectName}</strong><span>{capability.subjectCode}</span></td>
-                  <td><strong>{capability.academicLevelName}</strong></td>
-                  <td>{capability.isPrimarySubject ? <span className="student-status-badge is-active">Primary</span> : "Additional"}</td>
-                  <td><span>{capability.subjectStatus === "active" && capability.academicLevelStatus === "active" ? "Available" : "Catalogue entry inactive"}</span></td>
-                  <td><StatusBadge status={capability.status} /></td>
-                  <td>
-                    <div className="onboarding-action-row">
-                      <button className="student-secondary-action" disabled={pending !== "" || capability.status !== "active" || capability.subjectStatus !== "active" || capability.academicLevelStatus !== "active"} onClick={() => openEdit(capability)} type="button">Edit</button>
-                      {capability.status === "active" ? (
-                        <button className="student-secondary-action" disabled={pending !== ""} onClick={() => openDeactivation(capability)} type="button">Deactivate</button>
-                      ) : (
-                        <button className="student-secondary-action" disabled={pending !== "" || capability.subjectStatus !== "active" || capability.academicLevelStatus !== "active"} onClick={() => void changeStatus(capability, "reactivate")} type="button">Reactivate</button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+            <tbody className="max-sm:block">
+              {visibleCapabilities.map((capability) => {
+                const catalogueActive = capability.subjectStatus === "active" && capability.academicLevelStatus === "active";
+                return (
+                  <tr className="border-b border-slate-100 last:border-0 max-sm:mb-3 max-sm:block max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:p-3" key={capability.id}>
+                    <td className={cellClass} data-label="Subject">
+                      <span>
+                        <span className="block font-semibold text-slate-900">{capability.subjectName}</span>
+                        <span className="block text-xs text-slate-500">{capability.subjectCode}</span>
+                      </span>
+                    </td>
+                    <td className={cellClass} data-label="Level">{capability.academicLevelName}</td>
+                    <td className={cellClass} data-label="Role">
+                      {capability.isPrimarySubject ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Primary</span> : "Additional"}
+                    </td>
+                    <td className={cellClass} data-label="Availability in catalogue">
+                      <span className={catalogueActive ? "text-slate-700" : "text-amber-700"}>{catalogueActive ? "Available" : "Subject or level retired"}</span>
+                    </td>
+                    <td className={cellClass} data-label="Status"><StatusBadge status={capability.status} /></td>
+                    <td className={cellClass} data-label="Actions">
+                      <div className="flex flex-wrap gap-2">
+                        <button className={neutralActionClass} disabled={pending !== "" || capability.status !== "active" || !catalogueActive} onClick={() => openEdit(capability)} type="button">Edit</button>
+                        {capability.status === "active" ? (
+                          <button className={destructiveActionClass} disabled={pending !== ""} onClick={() => openDeactivation(capability)} type="button">Deactivate</button>
+                        ) : (
+                          <button className={neutralActionClass} disabled={pending !== "" || !catalogueActive} onClick={() => void changeStatus(capability, "reactivate")} type="button">Reactivate</button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
