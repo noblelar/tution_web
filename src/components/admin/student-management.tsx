@@ -7,7 +7,8 @@ import { Icon } from "@/components/dashboard";
 import { ParentStudentOnboardingDialog, StudentOnboardingDialog } from "@/components/admin/onboarding-forms";
 import { SummaryStat } from "@/components/ui/summary-stat";
 import { formatDate as formatDisplayDate, formatStatusLabel } from "@/lib/admin-display-format";
-import type { ParentProfile, ParentProfileList, ProfileAdminContext, StudentProfile, StudentProfileList } from "@/lib/profile-types";
+import type { BookingContext, SessionBooking } from "@/lib/booking-types";
+import type { ParentProfile, ParentProfileList, ParentStudentLinkList, ProfileAdminContext, StudentProfile, StudentProfileList } from "@/lib/profile-types";
 
 type StudentStatusFilter = "all" | "active" | "inactive";
 type StudentAccessFilter = "all" | "people-code" | "self-service" | "operational";
@@ -19,6 +20,9 @@ type StudentView = "cards" | "table";
 export function StudentManagement() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [parents, setParents] = useState<ParentProfile[]>([]);
+  const [links, setLinks] = useState<ParentStudentLinkList["links"]>([]);
+  const [latestBookingByStudent, setLatestBookingByStudent] = useState<Map<string, string> | null>(null);
+  const [bookingsUnavailable, setBookingsUnavailable] = useState(false);
   const [canOnboardProfiles, setCanOnboardProfiles] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -37,13 +41,15 @@ export function StudentManagement() {
       setLoading(true);
       setError("");
       try {
-        const [studentsResponse, parentsResponse, contextResponse] = await Promise.all([
+        const [studentsResponse, parentsResponse, linksResponse, contextResponse] = await Promise.all([
           fetch("/api/profiles/students", { cache: "no-store" }),
           fetch("/api/profiles/parents", { cache: "no-store" }),
+          fetch("/api/profiles/parent-student-links", { cache: "no-store" }),
           fetch("/api/profiles/admin/context", { cache: "no-store" }),
         ]);
         const studentsResult = (await studentsResponse.json()) as StudentProfileList & { error?: string };
         const parentsResult = (await parentsResponse.json()) as ParentProfileList & { error?: string };
+        const linksResult = (await linksResponse.json()) as ParentStudentLinkList & { error?: string };
         const contextResult = (await contextResponse.json()) as ProfileAdminContext & { error?: string };
         if (!studentsResponse.ok) {
           throw new Error(studentsResult.error ?? "Student profiles could not be loaded.");
@@ -51,12 +57,16 @@ export function StudentManagement() {
         if (!parentsResponse.ok) {
           throw new Error(parentsResult.error ?? "Parent profiles could not be loaded.");
         }
+        if (!linksResponse.ok) {
+          throw new Error(linksResult.error ?? "Family links could not be loaded.");
+        }
         if (!contextResponse.ok) {
           throw new Error(contextResult.error ?? "Student onboarding availability could not be loaded.");
         }
         if (active) {
           setStudents(studentsResult.students);
           setParents(parentsResult.parents);
+          setLinks(linksResult.links);
           setCanOnboardProfiles(contextResult.canOnboardProfiles);
         }
       } catch (loadError) {
@@ -70,6 +80,38 @@ export function StudentManagement() {
       active = false;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/bookings", { cache: "no-store" })
+      .then(async (response) => {
+        const result = (await response.json()) as BookingContext & { error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Bookings could not be loaded.");
+        if (active) setLatestBookingByStudent(latestBookingDates(result.bookings));
+      })
+      .catch(() => {
+        if (active) setBookingsUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const linkCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const link of links) {
+      if (link.linkStatus !== "active") continue;
+      counts.set(link.studentProfileId, (counts.get(link.studentProfileId) ?? 0) + 1);
+    }
+    return counts;
+  }, [links]);
+
+  function lastBookingLabel(studentId: string) {
+    if (bookingsUnavailable) return "Not available";
+    if (!latestBookingByStudent) return "Loading…";
+    const startsAt = latestBookingByStudent.get(studentId);
+    return startsAt ? formatDisplayDate(startsAt) : "No bookings yet";
+  }
 
   const filteredStudents = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -218,7 +260,12 @@ export function StudentManagement() {
             {view === "cards" ? (
               <div className="student-card-grid" aria-label="Student profile cards">
                 {visibleStudents.map((student) => (
-                  <StudentProfileCard key={student.id} student={student} />
+                  <StudentProfileCard
+                    key={student.id}
+                    lastBooking={lastBookingLabel(student.id)}
+                    linkedParents={linkCounts.get(student.id) ?? 0}
+                    student={student}
+                  />
                 ))}
               </div>
             ) : (
@@ -290,23 +337,41 @@ export function StudentManagement() {
   );
 }
 
-function StudentProfileCard({ student }: { student: StudentProfile }) {
+function StudentProfileCard({
+  student,
+  linkedParents,
+  lastBooking,
+}: {
+  student: StudentProfile;
+  linkedParents: number;
+  lastBooking: string;
+}) {
   return (
     <article className="student-profile-card">
       <header>
         <span>{student.firstName.charAt(0)}{student.lastName.charAt(0)}</span>
-        <div>
-          <h2>{student.firstName} {student.lastName}</h2>
+        <div className="min-w-0 flex-1">
+          <h2>
+            <Link className="student-card-link" href={`/app/admin/students/${student.id}`}>
+              {student.firstName} {student.lastName}
+            </Link>
+          </h2>
           <p>{student.schoolName ?? "School not recorded"}</p>
         </div>
+        <span className={`student-status-badge is-${student.profileStatus}`}>{formatStatusLabel(student.profileStatus)}</span>
       </header>
       <dl>
         <div><dt>People code</dt><dd>{student.peopleCode}</dd></div>
         <div><dt>Date of birth</dt><dd>{formatDate(student.dateOfBirth)}</dd></div>
         <div><dt>Year group</dt><dd>{student.academicYearGroup ?? "Not recorded"}</dd></div>
+        <div><dt>Linked parents</dt><dd>{linkedParents}</dd></div>
+        <div><dt>Last booking</dt><dd>{lastBooking}</dd></div>
       </dl>
       <AccessPills student={student} />
-      <Link href={`/app/admin/students/${student.id}`}>View student</Link>
+      <div className="text-[0.65rem]">
+        <ActivationDetail student={student} />
+      </div>
+      <span className="student-card-cue">View student</span>
     </article>
   );
 }
@@ -338,6 +403,18 @@ function ActivationDetail({ student }: { student: StudentProfile }) {
     return <span className="block text-emerald-700">Contact verified</span>;
   }
   return <span className="block text-slate-500">{student.invitation ? formatStatusLabel(student.invitation.status) : "Contact not verified"}</span>;
+}
+
+function latestBookingDates(bookings: SessionBooking[]) {
+  const latest = new Map<string, string>();
+  for (const booking of bookings) {
+    if (booking.status === "cancelled") continue;
+    const current = latest.get(booking.studentProfileId);
+    if (!current || Date.parse(booking.startsAt) > Date.parse(current)) {
+      latest.set(booking.studentProfileId, booking.startsAt);
+    }
+  }
+  return latest;
 }
 
 export function AccessPills({ student }: { student: StudentProfile }) {
