@@ -113,7 +113,7 @@ export function ParentManagement() {
   return (
     <main className="admin-main parent-management" aria-labelledby="parent-management-title">
       <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <h1 className="text-lg font-black tracking-tight text-slate-950" id="parent-management-title">Parents & guardians</h1>
+        <h1 className="!text-lg font-black tracking-tight text-slate-950" id="parent-management-title">Parents & guardians</h1>
         {!loading && !error ? (
           <dl className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Parent summary">
             <SummaryStat label="Total parents" value={parents.length} tooltip="All parent and guardian profiles" />
