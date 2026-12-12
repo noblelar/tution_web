@@ -5,10 +5,13 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/dashboard";
 import { ParentStudentOnboardingDialog, StudentOnboardingDialog } from "@/components/admin/onboarding-forms";
+import { SummaryStat } from "@/components/ui/summary-stat";
 import type { ParentProfile, ParentProfileList, ProfileAdminContext, StudentProfile, StudentProfileList } from "@/lib/profile-types";
 
 type StudentStatusFilter = "all" | "active" | "inactive";
 type StudentAccessFilter = "all" | "people-code" | "self-service" | "operational";
+
+const PAGE_SIZE = 10;
 
 export function StudentManagement() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
@@ -19,6 +22,7 @@ export function StudentManagement() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StudentStatusFilter>("all");
   const [access, setAccess] = useState<StudentAccessFilter>("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [studentDialogOpen, setStudentDialogOpen] = useState(false);
   const [familyDialogOpen, setFamilyDialogOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -86,29 +90,54 @@ export function StudentManagement() {
     });
   }, [access, query, status, students]);
 
+  const visibleStudents = filteredStudents.slice(0, visibleCount);
+  const remainingCount = filteredStudents.length - visibleStudents.length;
+  const hasActiveFilters = query.trim() !== "" || status !== "all" || access !== "all";
+
+  function updateQuery(value: string) {
+    setQuery(value);
+    setVisibleCount(PAGE_SIZE);
+  }
+
+  function updateStatus(value: StudentStatusFilter) {
+    setStatus(value);
+    setVisibleCount(PAGE_SIZE);
+  }
+
+  function updateAccess(value: StudentAccessFilter) {
+    setAccess(value);
+    setVisibleCount(PAGE_SIZE);
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setStatus("all");
+    setAccess("all");
+    setVisibleCount(PAGE_SIZE);
+  }
+
   const activeCount = students.filter((student) => student.profileStatus === "active").length;
   const noSelfServiceCount = students.filter((student) => !student.selfServiceAccessEnabled).length;
   const peopleCodeCount = students.filter((student) => student.peopleCodeLoginEnabled).length;
 
   return (
     <main className="admin-main student-management" aria-labelledby="student-management-title">
-      <header className="admin-dashboard-hero">
-        <div>
-          <h1 id="student-management-title">Students</h1>
-        </div>
+      <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <h1 className="!text-lg font-black tracking-tight text-slate-950" id="student-management-title">Students</h1>
+        {!loading && !error ? (
+          <dl className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Student summary">
+            <SummaryStat label="Total students" value={students.length} tooltip="Managed student profiles loaded from the profile module" />
+            <SummaryStat label="Active profiles" value={activeCount} tooltip="Students available for ordinary platform use" />
+            <SummaryStat label="No self-service login" value={noSelfServiceCount} tooltip="Operational student records without password access" />
+            <SummaryStat label="People-code login" value={peopleCodeCount} tooltip="Students with people-code and date-of-birth access enabled" />
+          </dl>
+        ) : null}
         {canOnboardProfiles ? (
           <button className="student-primary-action" onClick={() => setStudentDialogOpen(true)} type="button">
             <Icon name="plus" size={16} />
             Onboard student
           </button>
         ) : null}
-      </header>
-
-      <section className="student-summary-grid" aria-label="Student profile summary">
-        <SummaryCard label="Total students" value={String(students.length)} helper="Managed student profiles loaded from the profile module." icon="users" />
-        <SummaryCard label="Active profiles" value={String(activeCount)} helper="Students available for ordinary platform use." icon="check" />
-        <SummaryCard label="No self-service login" value={String(noSelfServiceCount)} helper="Operational student records without password access." icon="grid" />
-        <SummaryCard label="People-code login" value={String(peopleCodeCount)} helper="Students with people-code + date-of-birth access enabled." icon="activity" />
       </section>
 
       <section className="student-directory-panel" aria-label="Student directory">
@@ -116,11 +145,11 @@ export function StudentManagement() {
           <label className="student-search">
             <Icon name="search" size={16} />
             <span className="visually-hidden">Search students</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, people code, school, or year group" type="search" />
+            <input value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Search by name, people code, school, or year group" type="search" />
           </label>
           <label>
             <span>Status</span>
-            <select value={status} onChange={(event) => setStatus(event.target.value as StudentStatusFilter)}>
+            <select value={status} onChange={(event) => updateStatus(event.target.value as StudentStatusFilter)}>
               <option value="all">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -128,29 +157,56 @@ export function StudentManagement() {
           </label>
           <label>
             <span>Access</span>
-            <select value={access} onChange={(event) => setAccess(event.target.value as StudentAccessFilter)}>
+            <select value={access} onChange={(event) => updateAccess(event.target.value as StudentAccessFilter)}>
               <option value="all">All access</option>
               <option value="people-code">People code enabled</option>
               <option value="self-service">Self-service password login</option>
               <option value="operational">No self-service login</option>
             </select>
           </label>
+          {hasActiveFilters ? (
+            <button className="student-secondary-action" onClick={clearFilters} type="button">
+              Clear filters
+            </button>
+          ) : null}
         </form>
+
+        {!loading && !error && students.length > 0 ? (
+          <p className="px-4 pt-3 text-sm text-slate-500" role="status">
+            Showing {visibleStudents.length} of {filteredStudents.length} {filteredStudents.length === 1 ? "student" : "students"}
+            {filteredStudents.length !== students.length ? ` (${students.length} total)` : ""}
+          </p>
+        ) : null}
 
         {loading ? <p className="student-state-message">Loading student profiles…</p> : null}
         {error ? <p className="form-error" role="alert">{error}</p> : null}
         {!loading && !error && filteredStudents.length === 0 ? (
           <div className="student-empty-state">
             <Icon name="users" size={26} />
-            <h2>No student profiles found</h2>
-            <p>Once students are onboarded, this directory will show their profile, people code, access settings, and lifecycle status.</p>
+            {students.length === 0 ? (
+              <>
+                <h2>No student profiles yet</h2>
+                <p>{canOnboardProfiles ? "Onboard the first student to start managing their profile, people code, and access settings." : "Student profiles will appear here once they are onboarded."}</p>
+                {canOnboardProfiles ? (
+                  <button className="student-primary-action" onClick={() => setStudentDialogOpen(true)} type="button">
+                    <Icon name="plus" size={16} />
+                    Onboard student
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <h2>No students match these filters</h2>
+                <p>Try a different search term or set the filters back to all.</p>
+              </>
+            )}
           </div>
         ) : null}
 
         {filteredStudents.length > 0 ? (
           <>
             <div className="student-card-grid" aria-label="Student profile cards">
-              {filteredStudents.slice(0, 6).map((student) => (
+              {visibleStudents.map((student) => (
                 <StudentProfileCard key={student.id} student={student} />
               ))}
             </div>
@@ -168,7 +224,7 @@ export function StudentManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredStudents.map((student) => (
+                  {visibleStudents.map((student) => (
                     <tr key={student.id}>
                       <td>
                         <strong>{student.firstName} {student.lastName}</strong>
@@ -191,6 +247,13 @@ export function StudentManagement() {
                 </tbody>
               </table>
             </div>
+            {remainingCount > 0 ? (
+              <div className="flex justify-center border-t border-slate-100 p-4">
+                <button className="student-secondary-action" onClick={() => setVisibleCount((current) => current + PAGE_SIZE)} type="button">
+                  Show more ({remainingCount} remaining)
+                </button>
+              </div>
+            ) : null}
           </>
         ) : null}
       </section>
@@ -225,17 +288,6 @@ export function StudentManagement() {
         </>
       ) : null}
     </main>
-  );
-}
-
-function SummaryCard({ label, value, helper, icon }: { label: string; value: string; helper: string; icon: "activity" | "check" | "grid" | "users" }) {
-  return (
-    <article className="student-summary-card">
-      <span><Icon name={icon} size={18} /></span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      <small>{helper}</small>
-    </article>
   );
 }
 
