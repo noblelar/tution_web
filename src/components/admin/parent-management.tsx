@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/dashboard";
 import { ParentOnboardingDialog, ParentStudentOnboardingDialog } from "@/components/admin/onboarding-forms";
+import { formatDate, formatStatusLabel } from "@/lib/admin-display-format";
 import type { ParentProfile, ParentProfileList, ParentStudentLinkList, ProfileAdminContext } from "@/lib/profile-types";
 
 type ParentStatusFilter = "all" | "active" | "inactive";
@@ -133,8 +134,17 @@ export function ParentManagement() {
         {!loading && !error && filteredParents.length === 0 ? (
           <div className="student-empty-state">
             <Icon name="users" size={26} />
-            <h2>No parent profiles found</h2>
-            <p>Once parents are onboarded, this directory will show their profile, people code, linked students, and permissions.</p>
+            {parents.length === 0 ? (
+              <>
+                <h2>No parent profiles yet</h2>
+                <p>{canOnboardProfiles ? "Onboard the first parent or guardian to start managing family contacts and links." : "Parent and guardian profiles will appear here once they are onboarded."}</p>
+              </>
+            ) : (
+              <>
+                <h2>No parents match these filters</h2>
+                <p>Try a different search term or set the status filter to all statuses.</p>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -171,13 +181,13 @@ export function ParentManagement() {
                       <td className="px-4 py-3 align-middle"><code>{parent.peopleCode}</code></td>
                       <td className="px-4 py-3 align-middle">
                         <strong className="block text-slate-900">{parent.phoneNumber ?? "Phone not recorded"}</strong>
-                        <span className="block text-slate-500">{parent.contactConsent ? "Contact consent on" : "Contact consent off"}</span>
+                        <ConsentBadge consent={parent.contactConsent} />
                       </td>
                       <td className="px-4 py-3 align-middle"><strong className="text-slate-900">{linkCounts.get(parent.id) ?? 0}</strong></td>
-                      <td className="px-4 py-3 align-middle"><span className={`student-status-badge is-${parent.profileStatus}`}>{parent.profileStatus}</span></td>
+                      <td className="px-4 py-3 align-middle"><span className={`student-status-badge is-${parent.profileStatus}`}>{formatStatusLabel(parent.profileStatus)}</span></td>
                       <td className="px-4 py-3 align-middle">
-                        <strong className="block text-slate-900">{parent.accountStatus?.replaceAll("_", " ") ?? "Unknown"}</strong>
-                        <span className="block text-slate-500">{activationDetail(parent)}</span>
+                        <strong className="block text-slate-900">{accountStatusLabel(parent)}</strong>
+                        <ActivationDetail parent={parent} />
                       </td>
                       <td className="px-4 py-3 align-middle">
                         <Link aria-label={`Open ${parent.preferredName ?? "parent"}`} className="student-detail-link" href={`/app/admin/parents/${parent.id}`}>Open</Link>
@@ -228,7 +238,7 @@ function ParentMobileCard({ parent, linkedStudents }: { parent: ParentProfile; l
           <h2 className="text-base font-semibold text-slate-900">{parent.preferredName ?? "Parent / guardian"}</h2>
           <p className="text-sm text-slate-500">{formatAddress(parent)}</p>
         </div>
-        <span className={`student-status-badge is-${parent.profileStatus}`}>{parent.profileStatus}</span>
+        <span className={`student-status-badge is-${parent.profileStatus}`}>{formatStatusLabel(parent.profileStatus)}</span>
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
@@ -246,8 +256,8 @@ function ParentMobileCard({ parent, linkedStudents }: { parent: ParentProfile; l
         <div>
           <dt className="text-xs font-semibold text-slate-500">Activation</dt>
           <dd>
-            <span className="block text-slate-900">{parent.accountStatus?.replaceAll("_", " ") ?? "Unknown"}</span>
-            <span className="block text-slate-500">{activationDetail(parent)}</span>
+            <span className="block text-slate-900">{accountStatusLabel(parent)}</span>
+            <ActivationDetail parent={parent} />
           </dd>
         </div>
       </dl>
@@ -256,11 +266,29 @@ function ParentMobileCard({ parent, linkedStudents }: { parent: ParentProfile; l
   );
 }
 
-function activationDetail(parent: ParentProfile) {
-  if (parent.invitation?.emailDelivery?.status === "failed") return "Email failed — attention needed";
-  if (parent.invitation?.status === "pending") return `Invite expires ${new Date(parent.invitation.expiresAt).toLocaleDateString()}`;
-  if (parent.contactVerified) return "Contact verified";
-  return parent.invitation?.status ?? "Contact not verified";
+function accountStatusLabel(parent: ParentProfile) {
+  return parent.accountStatus ? formatStatusLabel(parent.accountStatus) : "Unknown";
+}
+
+function ActivationDetail({ parent }: { parent: ParentProfile }) {
+  if (parent.invitation?.emailDelivery?.status === "failed") {
+    return <span className="block font-semibold text-red-700">Email failed, attention needed</span>;
+  }
+  if (parent.invitation?.status === "pending") {
+    return <span className="block text-slate-500">Invite expires {formatDate(parent.invitation.expiresAt)}</span>;
+  }
+  if (parent.contactVerified) {
+    return <span className="block text-emerald-700">Contact verified</span>;
+  }
+  return <span className="block text-slate-500">{parent.invitation ? formatStatusLabel(parent.invitation.status) : "Contact not verified"}</span>;
+}
+
+function ConsentBadge({ consent }: { consent: boolean }) {
+  return (
+    <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${consent ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+      {consent ? "Consent on" : "Consent off"}
+    </span>
+  );
 }
 
 export function formatAddress(parent: ParentProfile) {

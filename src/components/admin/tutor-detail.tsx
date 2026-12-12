@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { PendingStaffDeleteDialog } from "@/components/admin/pending-staff-delete-dialog";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { formatDateTime, formatStatusLabel } from "@/lib/admin-display-format";
 import { canDeletePendingTutor, pendingTutorDeletionEndpoint } from "@/lib/pending-staff-deletion";
 import type { TutorInvitation, TutorManagementContext, TutorProfile } from "@/lib/profile-types";
 import { TutorCapabilities } from "./tutor-capabilities";
@@ -258,7 +259,7 @@ export function TutorDetail({ tutorProfileId }: { tutorProfileId: string }) {
             <Detail label="Email verification" value={tutor.emailVerified ? "Verified" : "Awaiting verification"} />
             <Detail label="Phone" value={tutor.phoneNumber ?? "Not recorded"} />
             <Detail label="Primary centre" value={tutor.primaryCentreName ?? "Not assigned"} />
-            <Detail label="Profile status" value={formatStatus(tutor.profileStatus)} />
+            <Detail label="Profile status" value={formatStatusLabel(tutor.profileStatus)} />
           </dl>
         </article>
       </section>
@@ -309,9 +310,9 @@ export function TutorDetail({ tutorProfileId }: { tutorProfileId: string }) {
 
             {tutor.invitation ? (
               <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <InvitationDetail label="Invitation" value={formatStatus(tutor.invitation.status)} />
+                <InvitationDetail label="Invitation" value={formatStatusLabel(tutor.invitation.status)} />
                 <InvitationDetail label="Expires" value={formatDateTime(tutor.invitation.expiresAt)} />
-                <InvitationDetail label="Email delivery" value={formatStatus(tutor.invitation.emailDelivery?.status ?? "not_attempted")} />
+                <InvitationDetail label="Email delivery" value={formatStatusLabel(tutor.invitation.emailDelivery?.status ?? "not_attempted")} />
                 <InvitationDetail label="Delivery attempts" value={String(tutor.invitation.emailDelivery?.attemptCount ?? 0)} />
               </dl>
             ) : (
@@ -320,7 +321,7 @@ export function TutorDetail({ tutorProfileId }: { tutorProfileId: string }) {
 
             {tutor.invitation?.emailDelivery?.failureCategory ? (
               <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                Delivery issue: {formatStatus(tutor.invitation.emailDelivery.failureCategory)}.
+                Delivery issue: {formatStatusLabel(tutor.invitation.emailDelivery.failureCategory)}.
               </p>
             ) : null}
             {invitationError ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{invitationError}</p> : null}
@@ -497,20 +498,4 @@ function InvitationDetail({ label, value }: { label: string; value: string }) {
       <dd className="mt-1 font-semibold text-slate-900">{value}</dd>
     </div>
   );
-}
-
-function formatDateTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Not available"
-    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
-const acronyms = new Set(["mfa", "smtp"]);
-
-function formatStatus(status: string) {
-  return status
-    .split("_")
-    .map((part) => (acronyms.has(part) ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)))
-    .join(" ");
 }
