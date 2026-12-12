@@ -92,10 +92,15 @@ export function ParentManagement() {
           <h1 id="parent-management-title">Parents & guardians</h1>
         </div>
         {canOnboardProfiles ? (
-          <button className="student-primary-action" onClick={() => setParentDialogOpen(true)} type="button">
-            <Icon name="plus" size={16} />
-            Onboard parent
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className="student-primary-action" onClick={() => setParentDialogOpen(true)} type="button">
+              <Icon name="plus" size={16} />
+              Onboard parent
+            </button>
+            <button className="student-secondary-action" onClick={() => setFamilyDialogOpen(true)} type="button">
+              Parent + student
+            </button>
+          </div>
         ) : null}
       </header>
 
@@ -135,43 +140,48 @@ export function ParentManagement() {
 
         {filteredParents.length > 0 ? (
           <>
-            <div className="student-card-grid" aria-label="Parent profile cards">
-              {filteredParents.slice(0, 6).map((parent) => (
-                <ParentProfileCard linkedStudents={linkCounts.get(parent.id) ?? 0} key={parent.id} parent={parent} />
+            <ul className="grid gap-3 p-4 md:hidden" aria-label="Parent profiles">
+              {filteredParents.map((parent) => (
+                <li key={parent.id}>
+                  <ParentMobileCard linkedStudents={linkCounts.get(parent.id) ?? 0} parent={parent} />
+                </li>
               ))}
-            </div>
-            <div className="student-table-wrap">
-              <table className="student-table">
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
+                <caption className="sr-only">Parent and guardian profiles</caption>
                 <thead>
-                  <tr>
-                    <th scope="col">Parent</th>
-                    <th scope="col">People code</th>
-                    <th scope="col">Contact</th>
-                    <th scope="col">Linked students</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Activation</th>
-                    <th scope="col">Action</th>
+                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                    <th scope="col" className="px-4 py-3">Parent</th>
+                    <th scope="col" className="px-4 py-3">People code</th>
+                    <th scope="col" className="px-4 py-3">Contact</th>
+                    <th scope="col" className="px-4 py-3">Linked students</th>
+                    <th scope="col" className="px-4 py-3">Status</th>
+                    <th scope="col" className="px-4 py-3">Activation</th>
+                    <th scope="col" className="px-4 py-3"><span className="sr-only">Action</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredParents.map((parent) => (
-                    <tr key={parent.id}>
-                      <td>
-                        <strong>{parent.preferredName ?? "Parent / guardian"}</strong>
-                        <span>{formatAddress(parent)}</span>
+                    <tr className="border-b border-slate-100 last:border-0" key={parent.id}>
+                      <td className="px-4 py-3 align-middle">
+                        <strong className="block text-slate-900">{parent.preferredName ?? "Parent / guardian"}</strong>
+                        <span className="block text-slate-500">{formatAddress(parent)}</span>
                       </td>
-                      <td><code>{parent.peopleCode}</code></td>
-                      <td>
-                        <strong>{parent.phoneNumber ?? "Phone not recorded"}</strong>
-                        <span>{parent.contactConsent ? "Contact consent on" : "Contact consent off"}</span>
+                      <td className="px-4 py-3 align-middle"><code>{parent.peopleCode}</code></td>
+                      <td className="px-4 py-3 align-middle">
+                        <strong className="block text-slate-900">{parent.phoneNumber ?? "Phone not recorded"}</strong>
+                        <span className="block text-slate-500">{parent.contactConsent ? "Contact consent on" : "Contact consent off"}</span>
                       </td>
-                      <td><strong>{linkCounts.get(parent.id) ?? 0}</strong></td>
-                      <td><span className={`student-status-badge is-${parent.profileStatus}`}>{parent.profileStatus}</span></td>
-                      <td>
-                        <strong>{parent.accountStatus?.replaceAll("_", " ") ?? "Unknown"}</strong>
-                        <span>{parent.invitation?.emailDelivery?.status === "failed" ? "Email failed — attention needed" : parent.invitation?.status === "pending" ? `Invite expires ${new Date(parent.invitation.expiresAt).toLocaleDateString()}` : parent.contactVerified ? "Contact verified" : parent.invitation?.status ?? "Contact not verified"}</span>
+                      <td className="px-4 py-3 align-middle"><strong className="text-slate-900">{linkCounts.get(parent.id) ?? 0}</strong></td>
+                      <td className="px-4 py-3 align-middle"><span className={`student-status-badge is-${parent.profileStatus}`}>{parent.profileStatus}</span></td>
+                      <td className="px-4 py-3 align-middle">
+                        <strong className="block text-slate-900">{parent.accountStatus?.replaceAll("_", " ") ?? "Unknown"}</strong>
+                        <span className="block text-slate-500">{activationDetail(parent)}</span>
                       </td>
-                      <td><Link className="student-detail-link" href={`/app/admin/parents/${parent.id}`}>Open</Link></td>
+                      <td className="px-4 py-3 align-middle">
+                        <Link aria-label={`Open ${parent.preferredName ?? "parent"}`} className="student-detail-link" href={`/app/admin/parents/${parent.id}`}>Open</Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -180,20 +190,6 @@ export function ParentManagement() {
           </>
         ) : null}
       </section>
-
-      {canOnboardProfiles ? (
-        <section className="student-onboarding-next" id="onboarding-next" aria-label="Parent onboarding actions">
-          <Icon name="plus" size={18} />
-          <div>
-            <h2>Parent and family onboarding</h2>
-            <p>Create a parent profile on its own, or create a parent and student together when the child does not need a separate self-service login.</p>
-            <div className="onboarding-action-row">
-              <button className="student-primary-action" onClick={() => setParentDialogOpen(true)} type="button">Onboard parent</button>
-              <button className="student-secondary-action" onClick={() => setFamilyDialogOpen(true)} type="button">Onboard parent + student</button>
-            </div>
-          </div>
-        </section>
-      ) : null}
 
       {canOnboardProfiles ? (
         <>
@@ -224,25 +220,47 @@ function SummaryCard({ label, value, helper, icon }: { label: string; value: str
   );
 }
 
-function ParentProfileCard({ parent, linkedStudents }: { parent: ParentProfile; linkedStudents: number }) {
-  const initials = (parent.preferredName ?? "PG").split(" ").slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+function ParentMobileCard({ parent, linkedStudents }: { parent: ParentProfile; linkedStudents: number }) {
   return (
-    <article className="student-profile-card">
-      <header>
-        <span>{initials}</span>
-        <div>
-          <h2>{parent.preferredName ?? "Parent / guardian"}</h2>
-          <p>{formatAddress(parent)}</p>
+    <article className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-slate-900">{parent.preferredName ?? "Parent / guardian"}</h2>
+          <p className="text-sm text-slate-500">{formatAddress(parent)}</p>
         </div>
-      </header>
-      <dl>
-        <div><dt>People code</dt><dd>{parent.peopleCode}</dd></div>
-        <div><dt>Linked students</dt><dd>{linkedStudents}</dd></div>
-        <div><dt>Consent</dt><dd>{parent.contactConsent ? "On" : "Off"}</dd></div>
+        <span className={`student-status-badge is-${parent.profileStatus}`}>{parent.profileStatus}</span>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="text-xs font-semibold text-slate-500">People code</dt>
+          <dd><code>{parent.peopleCode}</code></dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-slate-500">Linked students</dt>
+          <dd className="font-semibold text-slate-900">{linkedStudents}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-slate-500">Phone</dt>
+          <dd className="text-slate-900">{parent.phoneNumber ?? "Phone not recorded"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-slate-500">Activation</dt>
+          <dd>
+            <span className="block text-slate-900">{parent.accountStatus?.replaceAll("_", " ") ?? "Unknown"}</span>
+            <span className="block text-slate-500">{activationDetail(parent)}</span>
+          </dd>
+        </div>
       </dl>
-      <Link href={`/app/admin/parents/${parent.id}`}>View parent</Link>
+      <Link aria-label={`Open ${parent.preferredName ?? "parent"}`} className="student-detail-link justify-self-start" href={`/app/admin/parents/${parent.id}`}>Open</Link>
     </article>
   );
+}
+
+function activationDetail(parent: ParentProfile) {
+  if (parent.invitation?.emailDelivery?.status === "failed") return "Email failed — attention needed";
+  if (parent.invitation?.status === "pending") return `Invite expires ${new Date(parent.invitation.expiresAt).toLocaleDateString()}`;
+  if (parent.contactVerified) return "Contact verified";
+  return parent.invitation?.status ?? "Contact not verified";
 }
 
 export function formatAddress(parent: ParentProfile) {
