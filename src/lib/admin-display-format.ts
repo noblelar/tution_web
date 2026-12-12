@@ -1,5 +1,9 @@
 const acronyms = new Set(["mfa", "smtp"]);
 
+export function formatAddress(address: { city?: string; postalCode?: string; country?: string }) {
+  return [address.city, address.postalCode, address.country].filter(Boolean).join(", ") || "Address not recorded";
+}
+
 export function formatStatusLabel(status: string) {
   return status
     .split("_")

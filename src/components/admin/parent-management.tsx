@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/dashboard";
 import { ParentOnboardingDialog, ParentStudentOnboardingDialog } from "@/components/admin/onboarding-forms";
 import { SummaryStat } from "@/components/ui/summary-stat";
-import { formatDate, formatStatusLabel } from "@/lib/admin-display-format";
+import { formatAddress, formatDate, formatStatusLabel } from "@/lib/admin-display-format";
 import type { ParentProfile, ParentProfileList, ParentStudentLinkList, ProfileAdminContext } from "@/lib/profile-types";
 
 type ParentStatusFilter = "all" | "active" | "inactive";
@@ -329,8 +329,4 @@ function ConsentBadge({ consent }: { consent: boolean }) {
       {consent ? "Consent on" : "Consent off"}
     </span>
   );
-}
-
-export function formatAddress(parent: ParentProfile) {
-  return [parent.city, parent.postalCode, parent.country].filter(Boolean).join(", ") || "Address not recorded";
 }
