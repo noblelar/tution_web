@@ -173,6 +173,12 @@ export function ParentManagement() {
               <>
                 <h2>No parent profiles yet</h2>
                 <p>{canOnboardProfiles ? "Onboard the first parent or guardian to start managing family contacts and links." : "Parent and guardian profiles will appear here once they are onboarded."}</p>
+                {canOnboardProfiles ? (
+                  <button className="student-primary-action" onClick={() => setParentDialogOpen(true)} type="button">
+                    <Icon name="plus" size={16} />
+                    Onboard parent
+                  </button>
+                ) : null}
               </>
             ) : (
               <>
@@ -282,7 +288,10 @@ function ParentMobileCard({ parent, linkedStudents }: { parent: ParentProfile; l
         </div>
         <div>
           <dt className="text-xs font-semibold text-slate-500">Phone</dt>
-          <dd className="text-slate-900">{parent.phoneNumber ?? "Phone not recorded"}</dd>
+          <dd>
+            <span className="block text-slate-900">{parent.phoneNumber ?? "Phone not recorded"}</span>
+            <ConsentBadge consent={parent.contactConsent} />
+          </dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-slate-500">Activation</dt>
