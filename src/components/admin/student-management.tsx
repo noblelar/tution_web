@@ -6,12 +6,15 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/dashboard";
 import { ParentStudentOnboardingDialog, StudentOnboardingDialog } from "@/components/admin/onboarding-forms";
 import { SummaryStat } from "@/components/ui/summary-stat";
+import { formatDate as formatDisplayDate, formatStatusLabel } from "@/lib/admin-display-format";
 import type { ParentProfile, ParentProfileList, ProfileAdminContext, StudentProfile, StudentProfileList } from "@/lib/profile-types";
 
 type StudentStatusFilter = "all" | "active" | "inactive";
 type StudentAccessFilter = "all" | "people-code" | "self-service" | "operational";
 
 const PAGE_SIZE = 10;
+
+type StudentView = "cards" | "table";
 
 export function StudentManagement() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
@@ -23,6 +26,7 @@ export function StudentManagement() {
   const [status, setStatus] = useState<StudentStatusFilter>("all");
   const [access, setAccess] = useState<StudentAccessFilter>("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [view, setView] = useState<StudentView>("cards");
   const [studentDialogOpen, setStudentDialogOpen] = useState(false);
   const [familyDialogOpen, setFamilyDialogOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -172,10 +176,16 @@ export function StudentManagement() {
         </form>
 
         {!loading && !error && students.length > 0 ? (
-          <p className="px-4 pt-3 text-sm text-slate-500" role="status">
-            Showing {visibleStudents.length} of {filteredStudents.length} {filteredStudents.length === 1 ? "student" : "students"}
-            {filteredStudents.length !== students.length ? ` (${students.length} total)` : ""}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3">
+            <p className="text-sm text-slate-500" role="status">
+              Showing {visibleStudents.length} of {filteredStudents.length} {filteredStudents.length === 1 ? "student" : "students"}
+              {filteredStudents.length !== students.length ? ` (${students.length} total)` : ""}
+            </p>
+            <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Directory view">
+              <ViewToggleButton active={view === "cards"} onClick={() => setView("cards")}>Cards</ViewToggleButton>
+              <ViewToggleButton active={view === "table"} onClick={() => setView("table")}>Table</ViewToggleButton>
+            </div>
+          </div>
         ) : null}
 
         {loading ? <p className="student-state-message">Loading student profiles…</p> : null}
@@ -205,48 +215,51 @@ export function StudentManagement() {
 
         {filteredStudents.length > 0 ? (
           <>
-            <div className="student-card-grid" aria-label="Student profile cards">
-              {visibleStudents.map((student) => (
-                <StudentProfileCard key={student.id} student={student} />
-              ))}
-            </div>
-            <div className="student-table-wrap">
-              <table className="student-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Student</th>
-                    <th scope="col">People code</th>
-                    <th scope="col">School / year</th>
-                    <th scope="col">Access</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Activation</th>
-                    <th scope="col">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleStudents.map((student) => (
-                    <tr key={student.id}>
-                      <td>
-                        <strong>{student.firstName} {student.lastName}</strong>
-                        <span>{student.preferredName ? `Preferred: ${student.preferredName}` : "No preferred name"}</span>
-                      </td>
-                      <td><code>{student.peopleCode}</code></td>
-                      <td>
-                        <strong>{student.schoolName ?? "School not recorded"}</strong>
-                        <span>{student.academicYearGroup ?? "Year group not recorded"}</span>
-                      </td>
-                      <td><AccessPills student={student} /></td>
-                      <td><StatusBadge status={student.profileStatus} /></td>
-                      <td>
-                        <strong>{student.selfServiceAccessEnabled ? student.accountStatus?.replaceAll("_", " ") ?? "Pending" : "No login identity"}</strong>
-                        <span>{student.invitation?.emailDelivery?.status === "failed" ? "Email failed — attention needed" : student.invitation?.status === "pending" ? `Invite expires ${new Date(student.invitation.expiresAt).toLocaleDateString()}` : student.contactVerified ? "Contact verified" : student.invitation?.status ?? "Operational record"}</span>
-                      </td>
-                      <td><Link className="student-detail-link" href={`/app/admin/students/${student.id}`}>Open</Link></td>
+            {view === "cards" ? (
+              <div className="student-card-grid" aria-label="Student profile cards">
+                {visibleStudents.map((student) => (
+                  <StudentProfileCard key={student.id} student={student} />
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
+                  <caption className="sr-only">Student profiles</caption>
+                  <thead>
+                    <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                      <th scope="col" className="px-4 py-3">Student</th>
+                      <th scope="col" className="px-4 py-3">People code</th>
+                      <th scope="col" className="px-4 py-3">School / year</th>
+                      <th scope="col" className="px-4 py-3">Access</th>
+                      <th scope="col" className="px-4 py-3">Status</th>
+                      <th scope="col" className="px-4 py-3">Activation</th>
+                      <th scope="col" className="px-4 py-3"><span className="sr-only">Action</span></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {visibleStudents.map((student) => (
+                      <tr className="border-b border-slate-100 last:border-0" key={student.id}>
+                        <td className="px-4 py-3 align-middle">
+                          <strong className="block text-slate-900">{student.firstName} {student.lastName}</strong>
+                          <span className="block text-slate-500">{student.preferredName ? `Preferred: ${student.preferredName}` : "No preferred name"}</span>
+                        </td>
+                        <td className="px-4 py-3 align-middle"><code>{student.peopleCode}</code></td>
+                        <td className="px-4 py-3 align-middle">
+                          <strong className="block text-slate-900">{student.schoolName ?? "School not recorded"}</strong>
+                          <span className="block text-slate-500">{student.academicYearGroup ?? "Year group not recorded"}</span>
+                        </td>
+                        <td className="px-4 py-3 align-middle"><AccessPills student={student} /></td>
+                        <td className="px-4 py-3 align-middle"><span className={`student-status-badge is-${student.profileStatus}`}>{formatStatusLabel(student.profileStatus)}</span></td>
+                        <td className="px-4 py-3 align-middle"><ActivationDetail student={student} /></td>
+                        <td className="px-4 py-3 align-middle">
+                          <Link aria-label={`Open ${student.firstName} ${student.lastName}`} className="student-detail-link" href={`/app/admin/students/${student.id}`}>Open</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {remainingCount > 0 ? (
               <div className="flex justify-center border-t border-slate-100 p-4">
                 <button className="student-secondary-action" onClick={() => setVisibleCount((current) => current + PAGE_SIZE)} type="button">
@@ -257,20 +270,6 @@ export function StudentManagement() {
           </>
         ) : null}
       </section>
-
-      {canOnboardProfiles ? (
-        <section className="student-onboarding-next" id="onboarding-next" aria-label="Student onboarding actions">
-          <Icon name="plus" size={18} />
-          <div>
-            <h2>Student and family onboarding</h2>
-            <p>Use the student workflow for independent students or existing-parent students. Use the family workflow when a parent and child should be created together.</p>
-            <div className="onboarding-action-row">
-              <button className="student-primary-action" onClick={() => setStudentDialogOpen(true)} type="button">Onboard student</button>
-              <button className="student-secondary-action" onClick={() => setFamilyDialogOpen(true)} type="button">Onboard parent + student</button>
-            </div>
-          </div>
-        </section>
-      ) : null}
 
       {canOnboardProfiles ? (
         <>
@@ -310,6 +309,35 @@ function StudentProfileCard({ student }: { student: StudentProfile }) {
       <Link href={`/app/admin/students/${student.id}`}>View student</Link>
     </article>
   );
+}
+
+function ViewToggleButton({ active, children, onClick }: { active: boolean; children: string; onClick: () => void }) {
+  return (
+    <button
+      aria-pressed={active}
+      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${active ? "bg-white text-slate-950 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+      onClick={onClick}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ActivationDetail({ student }: { student: StudentProfile }) {
+  if (!student.selfServiceAccessEnabled) {
+    return <span className="block text-slate-500">No login identity</span>;
+  }
+  if (student.invitation?.emailDelivery?.status === "failed") {
+    return <span className="block font-semibold text-red-700">Email failed, attention needed</span>;
+  }
+  if (student.invitation?.status === "pending") {
+    return <span className="block text-slate-500">Invite expires {formatDisplayDate(student.invitation.expiresAt)}</span>;
+  }
+  if (student.contactVerified) {
+    return <span className="block text-emerald-700">Contact verified</span>;
+  }
+  return <span className="block text-slate-500">{student.invitation ? formatStatusLabel(student.invitation.status) : "Contact not verified"}</span>;
 }
 
 export function AccessPills({ student }: { student: StudentProfile }) {
