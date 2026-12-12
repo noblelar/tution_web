@@ -10,6 +10,8 @@ import type { ParentProfile, ParentProfileList, ParentStudentLinkList, ProfileAd
 
 type ParentStatusFilter = "all" | "active" | "inactive";
 
+const PAGE_SIZE = 10;
+
 export function ParentManagement() {
   const [parents, setParents] = useState<ParentProfile[]>([]);
   const [links, setLinks] = useState<ParentStudentLinkList["links"]>([]);
@@ -18,6 +20,7 @@ export function ParentManagement() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<ParentStatusFilter>("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [parentDialogOpen, setParentDialogOpen] = useState(false);
   const [familyDialogOpen, setFamilyDialogOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -82,6 +85,26 @@ export function ParentManagement() {
     });
   }, [parents, query, status]);
 
+  const visibleParents = filteredParents.slice(0, visibleCount);
+  const remainingCount = filteredParents.length - visibleParents.length;
+  const hasActiveFilters = query.trim() !== "" || status !== "all";
+
+  function updateQuery(value: string) {
+    setQuery(value);
+    setVisibleCount(PAGE_SIZE);
+  }
+
+  function updateStatus(value: ParentStatusFilter) {
+    setStatus(value);
+    setVisibleCount(PAGE_SIZE);
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setStatus("all");
+    setVisibleCount(PAGE_SIZE);
+  }
+
   const activeCount = parents.filter((parent) => parent.profileStatus === "active").length;
   const withLinkedStudents = parents.filter((parent) => (linkCounts.get(parent.id) ?? 0) > 0).length;
   const consentCount = parents.filter((parent) => parent.contactConsent).length;
@@ -106,10 +129,10 @@ export function ParentManagement() {
       </header>
 
       <section className="student-summary-grid" aria-label="Parent profile summary">
-        <SummaryCard label="Total parents" value={String(parents.length)} helper="Managed parent and guardian profiles." icon="users" />
-        <SummaryCard label="Active profiles" value={String(activeCount)} helper="Parents available for ordinary platform use." icon="check" />
-        <SummaryCard label="With linked students" value={String(withLinkedStudents)} helper="Parents with at least one active child relationship." icon="grid" />
-        <SummaryCard label="Contact consent" value={String(consentCount)} helper="Profiles with contact consent enabled." icon="activity" />
+        <SummaryCard label="Total parents" value={String(parents.length)} helper="All profiles." icon="users" />
+        <SummaryCard label="Active profiles" value={String(activeCount)} helper="Ready for use." icon="check" />
+        <SummaryCard label="With linked students" value={String(withLinkedStudents)} helper="Have an active child link." icon="grid" />
+        <SummaryCard label="Contact consent" value={String(consentCount)} helper="Consent enabled." icon="activity" />
       </section>
 
       <section className="student-directory-panel" aria-label="Parent directory">
@@ -117,17 +140,29 @@ export function ParentManagement() {
           <label className="student-search">
             <Icon name="search" size={16} />
             <span className="visually-hidden">Search parents</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, people code, phone, city, or postcode" type="search" />
+            <input value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Search name, code, phone, or city" type="search" />
           </label>
           <label>
             <span>Status</span>
-            <select value={status} onChange={(event) => setStatus(event.target.value as ParentStatusFilter)}>
+            <select value={status} onChange={(event) => updateStatus(event.target.value as ParentStatusFilter)}>
               <option value="all">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
           </label>
+          {hasActiveFilters ? (
+            <button className="student-secondary-action" onClick={clearFilters} type="button">
+              Clear filters
+            </button>
+          ) : null}
         </form>
+
+        {!loading && !error && parents.length > 0 ? (
+          <p className="px-4 pt-3 text-sm text-slate-500" role="status">
+            Showing {visibleParents.length} of {filteredParents.length} {filteredParents.length === 1 ? "parent" : "parents"}
+            {filteredParents.length !== parents.length ? ` (${parents.length} total)` : ""}
+          </p>
+        ) : null}
 
         {loading ? <p className="student-state-message">Loading parent profiles…</p> : null}
         {error ? <p className="form-error" role="alert">{error}</p> : null}
@@ -151,7 +186,7 @@ export function ParentManagement() {
         {filteredParents.length > 0 ? (
           <>
             <ul className="grid gap-3 p-4 md:hidden" aria-label="Parent profiles">
-              {filteredParents.map((parent) => (
+              {visibleParents.map((parent) => (
                 <li key={parent.id}>
                   <ParentMobileCard linkedStudents={linkCounts.get(parent.id) ?? 0} parent={parent} />
                 </li>
@@ -172,7 +207,7 @@ export function ParentManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredParents.map((parent) => (
+                  {visibleParents.map((parent) => (
                     <tr className="border-b border-slate-100 last:border-0" key={parent.id}>
                       <td className="px-4 py-3 align-middle">
                         <strong className="block text-slate-900">{parent.preferredName ?? "Parent / guardian"}</strong>
@@ -197,6 +232,13 @@ export function ParentManagement() {
                 </tbody>
               </table>
             </div>
+            {remainingCount > 0 ? (
+              <div className="flex justify-center border-t border-slate-100 p-4">
+                <button className="student-secondary-action" onClick={() => setVisibleCount((current) => current + PAGE_SIZE)} type="button">
+                  Show more ({remainingCount} remaining)
+                </button>
+              </div>
+            ) : null}
           </>
         ) : null}
       </section>
