@@ -10,6 +10,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { RelationshipFields } from "./onboarding-forms";
 import { ProfileInvitationPanel } from "./profile-invitation-panel";
 import type { ParentProfile, ParentProfileList, ParentStudentLink, ParentStudentLinkList, ProfileAdminContext, StudentProfile } from "@/lib/profile-types";
+import { formatStatusLabel } from "@/lib/admin-display-format";
 import { AccessPills, formatDate, StatusBadge } from "./student-management";
 
 export function StudentDetail({ studentProfileId }: { studentProfileId: string }) {
@@ -203,14 +204,29 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
       <section className="student-detail-grid">
         <article className="student-detail-card">
           <h2>Profile summary</h2>
-          <dl>
-            <Detail label="People code" value={student.peopleCode} code />
-            <Detail label="Date of birth" value={formatDate(student.dateOfBirth)} />
-            <Detail label="Preferred name" value={student.preferredName ?? "Not recorded"} />
-            <Detail label="Gender" value={student.gender ?? "Not recorded"} />
-            <Detail label="School" value={student.schoolName ?? "Not recorded"} />
-            <Detail label="Year group" value={student.academicYearGroup ?? "Not recorded"} />
-          </dl>
+          <div className="student-detail-section">
+            <h3>Personal</h3>
+            <dl>
+              <Detail label="Date of birth" value={formatDate(student.dateOfBirth)} />
+              <Detail label="Preferred name" value={student.preferredName ?? "Not recorded"} />
+              <Detail label="Gender" value={student.gender ?? "Not recorded"} />
+            </dl>
+          </div>
+          <div className="student-detail-section">
+            <h3>School</h3>
+            <dl>
+              <Detail label="People code" value={student.peopleCode} code />
+              <Detail label="School" value={student.schoolName ?? "Not recorded"} />
+              <Detail label="Year group" value={student.academicYearGroup ?? "Not recorded"} />
+            </dl>
+          </div>
+          <div className="student-detail-section">
+            <h3>Account</h3>
+            <dl>
+              <Detail label="Login email" value={student.accountEmail ?? "Not recorded"} />
+              <Detail label="Account status" value={student.accountStatus ? formatStatusLabel(student.accountStatus) : "Not recorded"} />
+            </dl>
+          </div>
         </article>
 
         <article className="student-detail-card">
@@ -235,16 +251,16 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
           </div>
         </article>
 
-        <article className="student-detail-card is-wide">
+        <article className="student-detail-card">
           <h2>Parents and guardians</h2>
           <p>{links.length === 0 ? "No guardians are linked yet." : `${links.length} guardian relationship${links.length === 1 ? "" : "s"} recorded.`}</p>
-          <ul className="mt-3 space-y-2">
+          <ul className="student-guardian-list">
             {links.map((link) => {
               const guardian = guardians.find((item) => item.id === link.parentProfileId);
-              return <li className="rounded-lg border border-slate-200 p-3" key={link.id}>{guardian?.preferredName ?? guardian?.accountEmail ?? "Guardian"} · {link.relationshipType.replaceAll("_", " ")} · {link.linkStatus}</li>;
+              return <li className="student-guardian-row" key={link.id}>{guardian?.preferredName ?? guardian?.accountEmail ?? "Guardian"} · {link.relationshipType.replaceAll("_", " ")} · {link.linkStatus}</li>;
             })}
           </ul>
-          {canOnboard ? <button className="mt-4 rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white" onClick={() => setAddGuardianOpen(true)} type="button">Link another guardian</button> : null}
+          {canOnboard ? <button className="student-primary-action" onClick={() => setAddGuardianOpen(true)} type="button">Link another guardian</button> : null}
         </article>
         <StudentAcademicPlacement preferredCentreId={student.primaryCentreId} studentProfileId={student.id} />
       </section>

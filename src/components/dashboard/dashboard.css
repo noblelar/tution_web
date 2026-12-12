@@ -1960,7 +1960,8 @@
 
 .student-detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 0.9fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0.85rem;
 }
 
@@ -1992,6 +1993,63 @@
 .student-detail-card dl {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 0.85rem;
+}
+
+.student-detail-section + .student-detail-section {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.student-detail-section h3 {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.student-detail-section dl {
+  margin-top: 0.6rem;
+}
+
+.student-guardian-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-guardian-row {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 0.55rem;
+  color: #302d38;
+  font-size: 0.72rem;
+}
+
+.student-detail-card > .student-primary-action {
+  margin-top: 1rem;
+}
+
+.student-placement-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+.student-placement-controls .scope-control {
+  min-width: 0;
+}
+
+.student-placement-timeline {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--dashboard-muted);
+  font-size: 0.62rem;
 }
 
 .student-action-stack {
@@ -2287,7 +2345,8 @@
   .student-card-grid,
   .student-toolbar,
   .student-profile-card dl,
-  .student-detail-card dl { grid-template-columns: 1fr; }
+  .student-detail-card dl,
+  .student-placement-controls { grid-template-columns: 1fr; }
   .student-search { grid-column: auto; }
   .relationship-card header { display: grid; }
   .relationship-permissions { grid-template-columns: 1fr; }
