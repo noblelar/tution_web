@@ -107,7 +107,7 @@ export function StudentManagement() {
   }, [links]);
 
   function lastBookingLabel(studentId: string) {
-    if (bookingsUnavailable) return "Not available";
+    if (bookingsUnavailable) return "Unavailable";
     if (!latestBookingByStudent) return "Loading…";
     const startsAt = latestBookingByStudent.get(studentId);
     return startsAt ? formatDisplayDate(startsAt) : "No bookings yet";
@@ -349,7 +349,7 @@ function StudentProfileCard({
   return (
     <article className="student-profile-card">
       <header>
-        <span>{student.firstName.charAt(0)}{student.lastName.charAt(0)}</span>
+        <span className="student-card-avatar">{student.firstName.charAt(0)}{student.lastName.charAt(0)}</span>
         <div className="min-w-0 flex-1">
           <h2>
             <Link className="student-card-link" href={`/app/admin/students/${student.id}`}>
@@ -360,16 +360,18 @@ function StudentProfileCard({
         </div>
         <span className={`student-status-badge is-${student.profileStatus}`}>{formatStatusLabel(student.profileStatus)}</span>
       </header>
-      <dl>
-        <div><dt>People code</dt><dd>{student.peopleCode}</dd></div>
+      <dl className="student-card-details">
+        <div className="student-card-wide"><dt>People code</dt><dd className="student-card-code">{student.peopleCode}</dd></div>
         <div><dt>Date of birth</dt><dd>{formatDate(student.dateOfBirth)}</dd></div>
         <div><dt>Year group</dt><dd>{student.academicYearGroup ?? "Not recorded"}</dd></div>
         <div><dt>Linked parents</dt><dd>{linkedParents}</dd></div>
         <div><dt>Last booking</dt><dd>{lastBooking}</dd></div>
       </dl>
-      <AccessPills student={student} />
-      <div className="text-sm font-semibold">
-        <ActivationDetail student={student} />
+      <div className="student-card-status-row">
+        <AccessPills student={student} />
+        <div className="student-card-status">
+          <ActivationDetail student={student} />
+        </div>
       </div>
       <span className="student-card-cue">View student</span>
     </article>
@@ -423,8 +425,8 @@ export function AccessPills({ student }: { student: StudentProfile }) {
   }
   return (
     <div className="student-access-pills">
-      <span className={student.selfServiceAccessEnabled ? "is-enabled" : "is-muted"}>Password {student.selfServiceAccessEnabled ? "on" : "off"}</span>
-      <span className={student.peopleCodeLoginEnabled ? "is-enabled" : "is-muted"}>Code {student.peopleCodeLoginEnabled ? "on" : "off"}</span>
+      <span className={student.selfServiceAccessEnabled ? "is-enabled" : "is-muted"}>Password login {student.selfServiceAccessEnabled ? "on" : "off"}</span>
+      <span className={student.peopleCodeLoginEnabled ? "is-enabled" : "is-muted"}>Code login {student.peopleCodeLoginEnabled ? "on" : "off"}</span>
     </div>
   );
 }
