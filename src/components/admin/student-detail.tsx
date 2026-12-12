@@ -13,6 +13,13 @@ import type { ParentProfile, ParentProfileList, ParentStudentLink, ParentStudent
 import { formatStatusLabel } from "@/lib/admin-display-format";
 import { AccessPills, formatDate, StatusBadge } from "./student-management";
 
+const permissionFields = [
+  { field: "canViewBookings", label: "View bookings" },
+  { field: "canBookLessons", label: "Book lessons" },
+  { field: "canReceiveReports", label: "Receive reports" },
+  { field: "canManageCredits", label: "Manage credits" },
+] as const;
+
 export function StudentDetail({ studentProfileId }: { studentProfileId: string }) {
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,6 +32,9 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
   const [addGuardianOpen, setAddGuardianOpen] = useState(false);
   const [guardianEmail, setGuardianEmail] = useState("");
   const [lookupGuardian, setLookupGuardian] = useState<ParentProfile | null>(null);
+  const [guardianError, setGuardianError] = useState("");
+  const [guardianSearch, setGuardianSearch] = useState("");
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -67,7 +77,7 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
   async function addGuardian(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending("guardian");
-    setError("");
+    setGuardianError("");
     const form = new FormData(event.currentTarget);
     try {
       const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
@@ -92,20 +102,21 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
       if (!response.ok) throw new Error(result.error ?? "Guardian could not be linked.");
       setAddGuardianOpen(false);
       setGuardianEmail("");
+      setGuardianSearch("");
       setLookupGuardian(null);
       setReloadKey((value) => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Guardian could not be linked.");
+      setGuardianError(cause instanceof Error ? cause.message : "Guardian could not be linked.");
     } finally {
       setPending("");
     }
   }
 
   async function findGuardian() {
-    setError("");
+    setGuardianError("");
     setLookupGuardian(null);
     if (!guardianEmail.trim() || !student?.primaryCentreId) {
-      setError("Enter the guardian's exact email address.");
+      setGuardianError("Enter the guardian's exact email address.");
       return;
     }
     try {
@@ -116,7 +127,7 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
       if (!match) throw new Error("No guardian with that email is visible in your permitted centres.");
       setLookupGuardian(match);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Guardian lookup failed.");
+      setGuardianError(cause instanceof Error ? cause.message : "Guardian lookup failed.");
     }
   }
 
@@ -127,9 +138,8 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
   }
 
   async function deactivate() {
-    const reason = window.prompt("Enter the reason for deactivating this student profile.");
-    if (!reason?.trim()) return;
-    await mutateStudent("deactivate", `/api/profiles/students/${studentProfileId}/deactivate`, { reason });
+    setDeactivateOpen(false);
+    await mutateStudent("deactivate", `/api/profiles/students/${studentProfileId}/deactivate`, { reason: "" });
   }
 
   async function reactivate() {
@@ -172,6 +182,11 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
   }
 
   if (!student) return null;
+
+  const search = guardianSearch.trim().toLowerCase();
+  const selectableGuardians = [...guardians, ...(lookupGuardian && !guardians.some((guardian) => guardian.id === lookupGuardian.id) ? [lookupGuardian] : [])]
+    .filter((guardian) => !links.some((link) => link.parentProfileId === guardian.id && link.linkStatus === "active"))
+    .filter((guardian) => !search || [guardian.preferredName, guardian.accountEmail, guardian.peopleCode].some((value) => value?.toLowerCase().includes(search)));
 
   return (
     <main className="admin-main student-detail" aria-labelledby="student-detail-title">
@@ -238,7 +253,7 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
               {student.peopleCodeLoginEnabled ? "Disable people-code login" : "Enable people-code login"}
             </button> : null}
             {student.profileStatus === "active" ? (
-              <button className="is-danger" disabled={pending !== ""} onClick={deactivate} type="button">
+              <button className="is-danger" disabled={pending !== ""} onClick={() => setDeactivateOpen(true)} type="button">
                 <Icon name="close" size={16} />
                 Deactivate profile
               </button>
@@ -255,16 +270,23 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
           <h2>Parents and guardians</h2>
           <p>{links.length === 0 ? "No guardians are linked yet." : `${links.length} guardian relationship${links.length === 1 ? "" : "s"} recorded.`}</p>
           <ul className="student-guardian-list">
-            {links.map((link) => {
-              const guardian = guardians.find((item) => item.id === link.parentProfileId);
-              return <li className="student-guardian-row" key={link.id}>{guardian?.preferredName ?? guardian?.accountEmail ?? "Guardian"} · {link.relationshipType.replaceAll("_", " ")} · {link.linkStatus}</li>;
-            })}
+            {links.map((link) => (
+              <GuardianCard guardian={guardians.find((item) => item.id === link.parentProfileId)} key={link.id} link={link} />
+            ))}
           </ul>
           {canOnboard ? <button className="student-primary-action" onClick={() => setAddGuardianOpen(true)} type="button">Link another guardian</button> : null}
         </article>
         <StudentAcademicPlacement preferredCentreId={student.primaryCentreId} studentProfileId={student.id} />
       </section>
-      <FormDialog description="Connect an existing guardian profile to this student." onOpenChange={setAddGuardianOpen} open={addGuardianOpen} title="Link guardian">
+      <FormDialog
+        description="Connect an existing guardian profile to this student."
+        onOpenChange={(open) => {
+          setAddGuardianOpen(open);
+          if (!open) setGuardianError("");
+        }}
+        open={addGuardianOpen}
+        title="Link guardian"
+      >
         <form className="space-y-4 p-5" onSubmit={addGuardian}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1 font-medium">Find by exact email
@@ -272,20 +294,53 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
             </label>
             <button className="rounded-lg border border-slate-300 px-4 py-2 font-medium" onClick={findGuardian} type="button">Find</button>
           </div>
+          <label className="block font-medium">Search guardians
+            <input className="mt-1 w-full rounded-lg border border-slate-300 p-2" onChange={(event) => setGuardianSearch(event.target.value)} placeholder="Name, email, or people code" type="search" value={guardianSearch} />
+          </label>
           <label className="block font-medium">Existing guardian
             <select className="mt-1 w-full rounded-lg border border-slate-300 p-2" name="parentProfileId" required>
               <option value="">Select guardian</option>
-              {[...guardians, ...(lookupGuardian && !guardians.some((guardian) => guardian.id === lookupGuardian.id) ? [lookupGuardian] : [])].filter((guardian) => !links.some((link) => link.parentProfileId === guardian.id && link.linkStatus === "active")).map((guardian) => (
+              {selectableGuardians.map((guardian) => (
                 <option key={guardian.id} value={guardian.id}>{guardian.preferredName ?? guardian.accountEmail ?? guardian.peopleCode} · {guardian.peopleCode}</option>
               ))}
             </select>
           </label>
+          {selectableGuardians.length === 0 ? <p className="text-sm text-slate-600">No guardians match this search.</p> : null}
           <RelationshipFields />
-          {error ? <p className="text-sm text-red-700" role="alert">{error}</p> : null}
+          {guardianError ? <p className="text-sm text-red-700" role="alert">{guardianError}</p> : null}
           <button className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={pending !== ""} type="submit">{pending ? "Linking…" : "Link guardian"}</button>
         </form>
       </FormDialog>
+      <FormDialog
+        description="The profile will be deactivated. You can reactivate it from this page at any time."
+        onOpenChange={setDeactivateOpen}
+        open={deactivateOpen}
+        title="Deactivate student profile?"
+      >
+        <div className="flex justify-end gap-2 p-5">
+          <button className="rounded-lg border border-slate-300 px-4 py-2 font-medium" onClick={() => setDeactivateOpen(false)} type="button">Cancel</button>
+          <button className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={pending !== ""} onClick={deactivate} type="button">Deactivate profile</button>
+        </div>
+      </FormDialog>
     </main>
+  );
+}
+
+function GuardianCard({ link, guardian }: { link: ParentStudentLink; guardian?: ParentProfile }) {
+  const granted = permissionFields.filter(({ field }) => link[field]).map(({ label }) => label);
+  return (
+    <li className="student-guardian-row">
+      <div className="student-guardian-head">
+        <div>
+          <strong>{guardian?.preferredName ?? guardian?.accountEmail ?? "Guardian"}</strong>
+          {guardian?.preferredName && guardian.accountEmail ? <span>{guardian.accountEmail}</span> : null}
+        </div>
+        <StatusBadge status={link.linkStatus} />
+      </div>
+      <p>{link.relationshipType.replaceAll("_", " ")}{link.relationshipDescription ? ` · ${link.relationshipDescription}` : ""}</p>
+      <p>Permissions: {granted.length ? granted.join(" · ") : "None granted"}</p>
+      {guardian ? <Link aria-label={`Open ${guardian.preferredName ?? "guardian"}`} className="student-detail-link" href={`/app/admin/parents/${guardian.id}`}>Open guardian profile</Link> : null}
+    </li>
   );
 }
 

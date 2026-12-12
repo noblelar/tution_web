@@ -2023,11 +2023,37 @@
 }
 
 .student-guardian-row {
+  display: grid;
+  gap: 0.35rem;
   padding: 0.7rem 0.8rem;
   border: 1px solid var(--dashboard-border);
   border-radius: 0.55rem;
   color: #302d38;
   font-size: 0.72rem;
+}
+
+.student-guardian-row p {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 0.66rem;
+}
+
+.student-guardian-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.student-guardian-head span {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--dashboard-muted);
+  font-size: 0.64rem;
+}
+
+.student-guardian-row .student-detail-link {
+  justify-self: start;
 }
 
 .student-detail-card > .student-primary-action {
