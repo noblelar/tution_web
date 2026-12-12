@@ -2109,6 +2109,50 @@
   opacity: 0.6;
 }
 
+.student-notice {
+  margin: 0 0 0.6rem;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.student-booking-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-booking-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 0.55rem;
+  font-size: 0.72rem;
+}
+
+.student-booking-row > div:first-child {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.student-booking-row > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.student-booking-row span,
+.student-booking-row time {
+  color: var(--dashboard-muted);
+  font-size: 0.66rem;
+}
+
 .parent-management,
 .parent-detail {
   display: grid;

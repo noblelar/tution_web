@@ -9,6 +9,7 @@ import { Icon } from "@/components/dashboard";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { RelationshipFields } from "./onboarding-forms";
 import { ProfileInvitationPanel } from "./profile-invitation-panel";
+import type { BookingContext, SessionBooking } from "@/lib/booking-types";
 import type { ParentProfile, ParentProfileList, ParentStudentLink, ParentStudentLinkList, ProfileAdminContext, StudentProfile } from "@/lib/profile-types";
 import { formatStatusLabel } from "@/lib/admin-display-format";
 import { AccessPills, formatDate, StatusBadge } from "./student-management";
@@ -35,6 +36,9 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
   const [guardianError, setGuardianError] = useState("");
   const [guardianSearch, setGuardianSearch] = useState("");
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [bookings, setBookings] = useState<SessionBooking[]>([]);
+  const [bookingsError, setBookingsError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -69,6 +73,29 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
       }
     }
     void loadStudent();
+    return () => {
+      active = false;
+    };
+  }, [studentProfileId, reloadKey]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/bookings", { cache: "no-store" })
+      .then(async (response) => {
+        const result = (await response.json()) as BookingContext & { error?: string };
+        if (!response.ok) throw new Error(result.error ?? "Bookings could not be loaded.");
+        if (active) {
+          setBookingsError("");
+          setBookings(
+            result.bookings
+              .filter((booking) => booking.studentProfileId === studentProfileId)
+              .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setBookingsError("Bookings could not be loaded.");
+      });
     return () => {
       active = false;
     };
@@ -132,23 +159,32 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
   }
 
   async function updateAccess(peopleCodeLoginEnabled: boolean) {
-    await mutateStudent("access", `/api/profiles/students/${studentProfileId}/access`, {
-      peopleCodeLoginEnabled,
-    });
+    await mutateStudent(
+      "access",
+      `/api/profiles/students/${studentProfileId}/access`,
+      { peopleCodeLoginEnabled },
+      peopleCodeLoginEnabled ? "People-code login enabled." : "People-code login disabled.",
+    );
   }
 
   async function deactivate() {
     setDeactivateOpen(false);
-    await mutateStudent("deactivate", `/api/profiles/students/${studentProfileId}/deactivate`, { reason: "" });
+    await mutateStudent(
+      "deactivate",
+      `/api/profiles/students/${studentProfileId}/deactivate`,
+      { reason: "" },
+      "Student profile deactivated.",
+    );
   }
 
   async function reactivate() {
-    await mutateStudent("reactivate", `/api/profiles/students/${studentProfileId}/reactivate`, {});
+    await mutateStudent("reactivate", `/api/profiles/students/${studentProfileId}/reactivate`, {}, "Student profile reactivated.");
   }
 
-  async function mutateStudent(action: string, path: string, body: Record<string, unknown>) {
+  async function mutateStudent(action: string, path: string, body: Record<string, unknown>, successMessage: string) {
     setPending(action);
     setError("");
+    setNotice("");
     try {
       const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
       if (!csrfResponse.ok) throw new Error("Request verification failed.");
@@ -161,6 +197,7 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
       const result = (await response.json()) as StudentProfile & { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Student profile update failed.");
       setStudent(result);
+      setNotice(successMessage);
     } catch (mutationError) {
       setError(mutationError instanceof Error ? mutationError.message : "Student profile update failed.");
     } finally {
@@ -203,6 +240,7 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
       </header>
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {notice ? <p className="student-notice" role="status">{notice}</p> : null}
 
       <ProfileInvitationPanel
         accountEmail={student.accountEmail}
@@ -246,21 +284,21 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
 
         <article className="student-detail-card">
           <h2>Access settings</h2>
-          <p>{student.selfServiceAccessEnabled ? "Verified contact activation enables this student's password access. People-code access can also be enabled for this student." : "This student is an operational record for attendance and administration, but self-service access is not enabled."}</p>
+          <p>{student.selfServiceAccessEnabled ? `Password access starts once the contact is verified. People-code login is currently ${student.peopleCodeLoginEnabled ? "on" : "off"}.` : "Self-service access is off. This student is recorded for attendance and administration only."}</p>
           <div className="student-action-stack">
             {student.selfServiceAccessEnabled ? <button disabled={pending !== ""} onClick={() => updateAccess(!student.peopleCodeLoginEnabled)} type="button">
               <Icon name="settings" size={16} />
-              {student.peopleCodeLoginEnabled ? "Disable people-code login" : "Enable people-code login"}
+              {pending === "access" ? "Saving…" : student.peopleCodeLoginEnabled ? "Disable people-code login" : "Enable people-code login"}
             </button> : null}
             {student.profileStatus === "active" ? (
               <button className="is-danger" disabled={pending !== ""} onClick={() => setDeactivateOpen(true)} type="button">
                 <Icon name="close" size={16} />
-                Deactivate profile
+                {pending === "deactivate" ? "Deactivating…" : "Deactivate profile"}
               </button>
             ) : (
               <button disabled={pending !== ""} onClick={reactivate} type="button">
                 <Icon name="check" size={16} />
-                Reactivate profile
+              {pending === "reactivate" ? "Reactivating…" : "Reactivate profile"}
               </button>
             )}
           </div>
@@ -277,6 +315,30 @@ export function StudentDetail({ studentProfileId }: { studentProfileId: string }
           {canOnboard ? <button className="student-primary-action" onClick={() => setAddGuardianOpen(true)} type="button">Link another guardian</button> : null}
         </article>
         <StudentAcademicPlacement preferredCentreId={student.primaryCentreId} studentProfileId={student.id} />
+        <article className="student-detail-card is-wide">
+          <h2>Recent bookings</h2>
+          {bookingsError ? <p role="alert">{bookingsError}</p> : null}
+          {!bookingsError && bookings.length === 0 ? <p>No bookings recorded for this student yet.</p> : null}
+          {bookings.length > 0 ? (
+            <>
+              <p>Latest bookings across all centres.</p>
+              <ul className="student-booking-list">
+                {bookings.slice(0, 5).map((booking) => (
+                  <li className="student-booking-row" key={booking.id}>
+                    <div>
+                      <strong>{booking.subjectName}</strong>
+                      <span>{booking.centreName}</span>
+                    </div>
+                    <div>
+                      <time dateTime={booking.startsAt}>{formatBookingDate(booking)}</time>
+                      <StatusBadge status={booking.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </article>
       </section>
       <FormDialog
         description="Connect an existing guardian profile to this student."
@@ -342,6 +404,10 @@ function GuardianCard({ link, guardian }: { link: ParentStudentLink; guardian?: 
       {guardian ? <Link aria-label={`Open ${guardian.preferredName ?? "guardian"}`} className="student-detail-link" href={`/app/admin/parents/${guardian.id}`}>Open guardian profile</Link> : null}
     </li>
   );
+}
+
+function formatBookingDate(booking: SessionBooking) {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: booking.centreTimeZone }).format(new Date(booking.startsAt));
 }
 
 function Detail({ label, value, code = false }: { label: string; value: string; code?: boolean }) {
