@@ -169,7 +169,7 @@ export function StudentAcademicPlacement({ studentProfileId, preferredCentreId }
   const canCreate = Boolean(centreId && unassignedYears.length && activeLevels.length);
 
   return (
-    <article className="student-detail-card is-wide">
+    <article className="student-detail-card">
       <div className="student-onboarding-next">
         <Icon name="book" size={18} />
         <div>
@@ -181,21 +181,23 @@ export function StudentAcademicPlacement({ studentProfileId, preferredCentreId }
         </button>
       </div>
 
-      <label className="scope-control">
-        Student centre
-        <select disabled value={centreId}>
-          {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name} ({centre.code})</option>)}
-        </select>
-      </label>
+      <div className="student-placement-controls">
+        <label className="scope-control">
+          Student centre
+          <select disabled value={centreId}>
+            {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name} ({centre.code})</option>)}
+          </select>
+        </label>
 
-      <label className="scope-control">
-        Placement history
-        <select disabled={loading || pending !== ""} onChange={(event) => setStatusFilter(event.target.value as PlacementStatusFilter)} value={statusFilter}>
-          <option value="all">All placements</option>
-          <option value="active">Active only</option>
-          <option value="inactive">Inactive only</option>
-        </select>
-      </label>
+        <label className="scope-control">
+          Placement history
+          <select disabled={loading || pending !== ""} onChange={(event) => setStatusFilter(event.target.value as PlacementStatusFilter)} value={statusFilter}>
+            <option value="all">All placements</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+          </select>
+        </label>
+      </div>
 
       {loading ? <p className="student-state-message">Loading academic placement…</p> : null}
       {error && !dialogOpen && !deactivationTarget ? <p className="form-error" role="alert">{error}</p> : null}
@@ -210,7 +212,6 @@ export function StudentAcademicPlacement({ studentProfileId, preferredCentreId }
               <tr>
                 <th scope="col">Academic year</th>
                 <th scope="col">Academic level</th>
-                <th scope="col">Timeline</th>
                 <th scope="col">Status</th>
                 <th scope="col">Actions</th>
               </tr>
@@ -222,9 +223,11 @@ export function StudentAcademicPlacement({ studentProfileId, preferredCentreId }
                 const referencesAvailable = year?.status !== "closed" && level?.status === "active";
                 return (
                   <tr key={placement.id}>
-                    <td><strong>{year?.name ?? "Unknown academic year"}</strong></td>
+                    <td>
+                      <strong>{year?.name ?? "Unknown academic year"}</strong>
+                      <span className="student-placement-timeline">{year ? `${formatDate(year.startDate)} – ${formatDate(year.endDate)}` : "Timeline unavailable"}</span>
+                    </td>
                     <td>{level?.name ?? "Unknown academic level"}</td>
-                    <td>{year ? `${formatDate(year.startDate)} – ${formatDate(year.endDate)}` : "Unavailable"}</td>
                     <td><StatusBadge status={placement.status} /></td>
                     <td>
                       <div className="onboarding-action-row">

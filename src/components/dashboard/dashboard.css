@@ -1522,9 +1522,42 @@
 }
 
 .student-profile-card {
+  position: relative;
   display: grid;
   gap: 0.85rem;
   padding: 0.9rem;
+}
+
+.student-profile-card:has(.student-card-link:hover) {
+  box-shadow: 0 6px 18px rgba(48, 45, 56, 0.08);
+}
+
+.student-profile-card:has(.student-card-link:focus-visible) {
+  outline: 2px solid var(--dashboard-orange);
+  outline-offset: 2px;
+}
+
+.student-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.student-card-link:focus-visible {
+  outline: none;
+}
+
+.student-profile-card .student-card-link {
+  color: inherit;
+  font-size: inherit;
+  text-decoration: none;
+}
+
+.student-card-cue {
+  color: var(--dashboard-orange);
+  font-size: 0.68rem;
+  font-weight: 750;
 }
 
 .student-profile-card header,
@@ -1927,7 +1960,8 @@
 
 .student-detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 0.9fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0.85rem;
 }
 
@@ -1961,6 +1995,89 @@
   margin-top: 0.85rem;
 }
 
+.student-detail-section + .student-detail-section {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.student-detail-section h3 {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.student-detail-section dl {
+  margin-top: 0.6rem;
+}
+
+.student-guardian-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-guardian-row {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 0.55rem;
+  color: #302d38;
+  font-size: 0.72rem;
+}
+
+.student-guardian-row p {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 0.66rem;
+}
+
+.student-guardian-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.student-guardian-head span {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--dashboard-muted);
+  font-size: 0.64rem;
+}
+
+.student-guardian-row .student-detail-link {
+  justify-self: start;
+}
+
+.student-detail-card > .student-primary-action {
+  margin-top: 1rem;
+}
+
+.student-placement-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+.student-placement-controls .scope-control {
+  min-width: 0;
+}
+
+.student-placement-timeline {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--dashboard-muted);
+  font-size: 0.62rem;
+}
+
 .student-action-stack {
   display: grid;
   gap: 0.55rem;
@@ -1990,6 +2107,211 @@
 .student-action-stack button:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+
+.student-notice {
+  margin: 0 0 0.6rem;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.student-booking-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-booking-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 0.55rem;
+  font-size: 0.72rem;
+}
+
+.student-booking-row > div:first-child {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.student-booking-row > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.student-booking-row span,
+.student-booking-row time {
+  color: var(--dashboard-muted);
+  font-size: 0.66rem;
+}
+
+:is(.student-management, .student-detail) {
+  --student-muted: #64748b;
+}
+
+:is(.student-management, .student-detail) .student-primary-action,
+:is(.student-management, .student-detail) .student-secondary-action,
+:is(.student-management, .student-detail) .student-back-link,
+:is(.student-management, .student-detail) .student-detail-link {
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+:is(.student-management, .student-detail) .student-toolbar label {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+:is(.student-management, .student-detail) .student-search input,
+:is(.student-management, .student-detail) .student-toolbar select {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.student-management, .student-detail) .student-state-message,
+:is(.student-management, .student-detail) .student-empty-state {
+  color: var(--student-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.student-management, .student-detail) .student-empty-state h2 {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+:is(.student-management, .student-detail) .student-status-badge,
+:is(.student-management, .student-detail) .student-access-pills span {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+:is(.student-management, .student-detail) .student-status-badge {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+:is(.student-management, .student-detail) .student-table th {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+:is(.student-management, .student-detail) .student-table td {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.student-management, .student-detail) .student-table td span {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+}
+
+.student-management .student-profile-card h2 {
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.student-management .student-profile-card p {
+  color: var(--student-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.student-management .student-profile-card dt {
+  color: var(--student-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.student-management .student-profile-card dd {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.student-management .student-card-cue {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.student-detail .student-detail-hero h1 {
+  font-weight: 900;
+}
+
+.student-detail .student-detail-card h2 {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.student-detail .student-detail-card p {
+  color: var(--student-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.student-detail .student-detail-card dt {
+  color: var(--student-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.student-detail .student-detail-card dd {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.student-detail .student-detail-section h3 {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.student-detail .student-guardian-row {
+  font-size: 0.95rem;
+}
+
+.student-detail .student-guardian-row strong {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.student-detail .student-guardian-row p,
+.student-detail .student-guardian-head span {
+  color: var(--student-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.student-detail .student-notice {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.student-detail .student-booking-row {
+  font-size: 0.95rem;
+}
+
+.student-detail .student-booking-row strong {
+  font-weight: 900;
+}
+
+.student-detail .student-booking-row span,
+.student-detail .student-booking-row time,
+.student-detail .student-placement-timeline {
+  color: var(--student-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .parent-management,
@@ -2254,7 +2576,8 @@
   .student-card-grid,
   .student-toolbar,
   .student-profile-card dl,
-  .student-detail-card dl { grid-template-columns: 1fr; }
+  .student-detail-card dl,
+  .student-placement-controls { grid-template-columns: 1fr; }
   .student-search { grid-column: auto; }
   .relationship-card header { display: grid; }
   .relationship-permissions { grid-template-columns: 1fr; }

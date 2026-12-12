@@ -29,6 +29,12 @@ const days = [
 
 const emptyDraft: AvailabilityDraft = { dayOfWeek: 1, startTime: "09:00", endTime: "17:00" };
 
+const cardClass = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
+const primaryButtonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10";
+const neutralActionClass = "inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8";
+const destructiveActionClass = "inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8";
+const cellClass = "px-3 py-3 align-middle text-sm text-slate-800 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:px-0 max-sm:py-2 max-sm:before:text-xs max-sm:before:font-semibold max-sm:before:text-slate-500 max-sm:before:content-[attr(data-label)]";
+
 export function TutorAvailabilityManagement({ tutorProfileId, preferredCentreId }: { tutorProfileId: string; preferredCentreId?: string }) {
   const [centres, setCentres] = useState<Centre[]>([]);
   const [centreId, setCentreId] = useState("");
@@ -76,10 +82,11 @@ export function TutorAvailabilityManagement({ tutorProfileId, preferredCentreId 
   }, [preferredCentreId, tutorProfileId]);
 
   const visibleAvailability = useMemo(
-    () => availability.filter((window) => statusFilter === "all" || window.status === statusFilter),
+    () => availability.filter((slot) => statusFilter === "all" || slot.status === statusFilter),
     [availability, statusFilter],
   );
-  const activeCount = availability.filter((window) => window.status === "active").length;
+  const activeCount = availability.filter((slot) => slot.status === "active").length;
+  const centre = centres[0];
 
   async function reload() {
     setAvailability(await fetchTutorAvailability(tutorProfileId, centreId));
@@ -93,9 +100,9 @@ export function TutorAvailabilityManagement({ tutorProfileId, preferredCentreId 
     setDialogOpen(true);
   }
 
-  function openEdit(window: TutorAvailability) {
-    setEditingId(window.id);
-    setDraft({ dayOfWeek: window.dayOfWeek, startTime: window.startTime, endTime: window.endTime });
+  function openEdit(slot: TutorAvailability) {
+    setEditingId(slot.id);
+    setDraft({ dayOfWeek: slot.dayOfWeek, startTime: slot.startTime, endTime: slot.endTime });
     setError("");
     setNotice("");
     setDialogOpen(true);
@@ -128,8 +135,8 @@ export function TutorAvailabilityManagement({ tutorProfileId, preferredCentreId 
     }
   }
 
-  function openDeactivation(window: TutorAvailability) {
-    setDeactivationTarget(window);
+  function openDeactivation(slot: TutorAvailability) {
+    setDeactivationTarget(slot);
     setDeactivationReason("");
     setError("");
     setNotice("");
@@ -146,12 +153,12 @@ export function TutorAvailabilityManagement({ tutorProfileId, preferredCentreId 
     await changeStatus(deactivationTarget, "deactivate", reason);
   }
 
-  async function changeStatus(window: TutorAvailability, action: "deactivate" | "reactivate", reason = "") {
-    setPending(`${action}:${window.id}`);
+  async function changeStatus(slot: TutorAvailability, action: "deactivate" | "reactivate", reason = "") {
+    setPending(`${action}:${slot.id}`);
     setError("");
     setNotice("");
     try {
-      const params = new URLSearchParams({ availabilityAction: action, availabilityId: window.id });
+      const params = new URLSearchParams({ availabilityAction: action, availabilityId: slot.id });
       await mutateAvailability(params, { centreId, reason });
       setNotice(action === "deactivate" ? "Availability deactivated and retained in history." : "Availability reactivated.");
       await reload();
@@ -167,68 +174,73 @@ export function TutorAvailabilityManagement({ tutorProfileId, preferredCentreId 
   }
 
   return (
-    <article className="student-detail-card is-wide">
-      <div className="student-onboarding-next">
-        <Icon name="calendar" size={18} />
+    <article className={cardClass}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2>Weekly availability</h2>
-          <p>{activeCount} active recurring window{activeCount === 1 ? "" : "s"}. Times use the selected centre&apos;s local time.</p>
+          <h3 className="text-base font-semibold text-slate-950">Weekly availability</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            {activeCount} active recurring {activeCount === 1 ? "window" : "windows"}. Times are in the local time of {centre ? centre.name : "the tutor's centre"}.
+          </p>
         </div>
-        <button className="student-primary-action" disabled={!centreId || pending !== ""} onClick={openCreate} type="button">
+        <button className={primaryButtonClass} disabled={!centreId || pending !== ""} onClick={openCreate} type="button">
           <Icon name="plus" size={16} /> Add availability
         </button>
       </div>
 
-      <label className="scope-control">
-        Tutor centre
-        <select disabled value={centreId}>
-          {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name} ({centre.code})</option>)}
-        </select>
-      </label>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <p className="grid gap-1.5 text-xs font-semibold text-slate-600">
+          Centre
+          <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900">
+            {centre ? `${centre.name} (${centre.code})` : "Not assigned"}
+          </span>
+        </p>
+        <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+          Show
+          <select
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 disabled:opacity-60"
+            disabled={loading || pending !== ""}
+            onChange={(event) => setStatusFilter(event.target.value as AvailabilityStatusFilter)}
+            value={statusFilter}
+          >
+            <option value="all">All availability</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+          </select>
+        </label>
+      </div>
 
-      <label className="scope-control">
-        Availability history
-        <select disabled={loading || pending !== ""} onChange={(event) => setStatusFilter(event.target.value as AvailabilityStatusFilter)} value={statusFilter}>
-          <option value="all">All availability</option>
-          <option value="active">Active only</option>
-          <option value="inactive">Inactive only</option>
-        </select>
-      </label>
-
-      {loading ? <p className="student-state-message">Loading tutor availability…</p> : null}
-      {error && !dialogOpen && !deactivationTarget ? <p className="form-error" role="alert">{error}</p> : null}
-      {notice ? <p className="student-state-message" role="status">{notice}</p> : null}
+      {loading ? <p className="mt-4 text-sm text-slate-600">Loading tutor availability…</p> : null}
+      {error && !dialogOpen && !deactivationTarget ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p> : null}
+      {notice ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status">{notice}</p> : null}
       {!loading && !availability.length ? <p className="empty-state">No recurring availability has been recorded for this tutor.</p> : null}
-      {!loading && availability.length > 0 && !visibleAvailability.length ? <p className="empty-state">No availability matches the selected history filter.</p> : null}
+      {!loading && availability.length > 0 && !visibleAvailability.length ? <p className="empty-state">No availability matches the selected filter.</p> : null}
 
       {visibleAvailability.length ? (
-        <div className="student-table-wrap">
-          <table className="student-table">
-            <thead>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-left max-sm:block">
+            <thead className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500 max-sm:sr-only">
               <tr>
-                <th scope="col">Day</th>
-                <th scope="col">Available from</th>
-                <th scope="col">Available until</th>
-                <th scope="col">Centre</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+                <th className="px-3 py-2" scope="col">Day</th>
+                <th className="px-3 py-2" scope="col">From</th>
+                <th className="px-3 py-2" scope="col">Until</th>
+                <th className="px-3 py-2" scope="col">Status</th>
+                <th className="px-3 py-2" scope="col">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {visibleAvailability.map((window) => (
-                <tr key={window.id}>
-                  <td><strong>{dayLabel(window.dayOfWeek)}</strong></td>
-                  <td>{window.startTime}</td>
-                  <td>{window.endTime}</td>
-                  <td>{window.centreName}</td>
-                  <td><StatusBadge status={window.status} /></td>
-                  <td>
-                    <div className="onboarding-action-row">
-                      <button className="student-secondary-action" disabled={pending !== "" || window.status !== "active"} onClick={() => openEdit(window)} type="button">Edit</button>
-                      {window.status === "active" ? (
-                        <button className="student-secondary-action" disabled={pending !== ""} onClick={() => openDeactivation(window)} type="button">Deactivate</button>
+            <tbody className="max-sm:block">
+              {visibleAvailability.map((slot) => (
+                <tr className="border-b border-slate-100 last:border-0 max-sm:mb-3 max-sm:block max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:p-3" key={slot.id}>
+                  <td className={`${cellClass} font-semibold text-slate-900`} data-label="Day">{dayLabel(slot.dayOfWeek)}</td>
+                  <td className={cellClass} data-label="From">{slot.startTime}</td>
+                  <td className={cellClass} data-label="Until">{slot.endTime}</td>
+                  <td className={cellClass} data-label="Status"><StatusBadge status={slot.status} /></td>
+                  <td className={cellClass} data-label="Actions">
+                    <div className="flex flex-wrap gap-2">
+                      <button className={neutralActionClass} disabled={pending !== "" || slot.status !== "active"} onClick={() => openEdit(slot)} type="button">Edit</button>
+                      {slot.status === "active" ? (
+                        <button className={destructiveActionClass} disabled={pending !== ""} onClick={() => openDeactivation(slot)} type="button">Deactivate</button>
                       ) : (
-                        <button className="student-secondary-action" disabled={pending !== ""} onClick={() => void changeStatus(window, "reactivate")} type="button">Reactivate</button>
+                        <button className={neutralActionClass} disabled={pending !== ""} onClick={() => void changeStatus(slot, "reactivate")} type="button">Reactivate</button>
                       )}
                     </div>
                   </td>
