@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/dashboard";
 import { ParentOnboardingDialog, ParentStudentOnboardingDialog } from "@/components/admin/onboarding-forms";
+import { SummaryStat } from "@/components/ui/summary-stat";
 import { formatDate, formatStatusLabel } from "@/lib/admin-display-format";
 import type { ParentProfile, ParentProfileList, ParentStudentLinkList, ProfileAdminContext } from "@/lib/profile-types";
 
@@ -111,10 +112,16 @@ export function ParentManagement() {
 
   return (
     <main className="admin-main parent-management" aria-labelledby="parent-management-title">
-      <header className="admin-dashboard-hero">
-        <div>
-          <h1 id="parent-management-title">Parents & guardians</h1>
-        </div>
+      <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <h1 className="text-lg font-black tracking-tight text-slate-950" id="parent-management-title">Parents & guardians</h1>
+        {!loading && !error ? (
+          <dl className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Parent summary">
+            <SummaryStat label="Total parents" value={parents.length} tooltip="All parent and guardian profiles" />
+            <SummaryStat label="Active profiles" value={activeCount} tooltip="Parents available for ordinary platform use" />
+            <SummaryStat label="With linked students" value={withLinkedStudents} tooltip="Parents with at least one active child link" />
+            <SummaryStat label="Contact consent" value={consentCount} tooltip="Profiles with contact consent enabled" />
+          </dl>
+        ) : null}
         {canOnboardProfiles ? (
           <div className="flex flex-wrap gap-2">
             <button className="student-primary-action" onClick={() => setParentDialogOpen(true)} type="button">
@@ -126,17 +133,10 @@ export function ParentManagement() {
             </button>
           </div>
         ) : null}
-      </header>
-
-      <section className="student-summary-grid" aria-label="Parent profile summary">
-        <SummaryCard label="Total parents" value={String(parents.length)} helper="All profiles." icon="users" />
-        <SummaryCard label="Active profiles" value={String(activeCount)} helper="Ready for use." icon="check" />
-        <SummaryCard label="With linked students" value={String(withLinkedStudents)} helper="Have an active child link." icon="grid" />
-        <SummaryCard label="Contact consent" value={String(consentCount)} helper="Consent enabled." icon="activity" />
       </section>
 
-      <section className="student-directory-panel" aria-label="Parent directory">
-        <form className="student-toolbar parent-toolbar" onSubmit={(event: FormEvent) => event.preventDefault()}>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Parent directory">
+        <form className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-4 sm:px-5" onSubmit={(event: FormEvent) => event.preventDefault()}>
           <label className="student-search">
             <Icon name="search" size={16} />
             <span className="visually-hidden">Search parents</span>
@@ -258,17 +258,6 @@ export function ParentManagement() {
         </>
       ) : null}
     </main>
-  );
-}
-
-function SummaryCard({ label, value, helper, icon }: { label: string; value: string; helper: string; icon: "activity" | "check" | "grid" | "users" }) {
-  return (
-    <article className="student-summary-card">
-      <span><Icon name={icon} size={18} /></span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-      <small>{helper}</small>
-    </article>
   );
 }
 
