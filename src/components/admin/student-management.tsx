@@ -368,7 +368,7 @@ function StudentProfileCard({
         <div><dt>Last booking</dt><dd>{lastBooking}</dd></div>
       </dl>
       <AccessPills student={student} />
-      <div className="text-[0.65rem]">
+      <div className="text-sm font-semibold">
         <ActivationDetail student={student} />
       </div>
       <span className="student-card-cue">View student</span>

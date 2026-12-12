@@ -2153,6 +2153,167 @@
   font-size: 0.66rem;
 }
 
+:is(.student-management, .student-detail) {
+  --student-muted: #64748b;
+}
+
+:is(.student-management, .student-detail) .student-primary-action,
+:is(.student-management, .student-detail) .student-secondary-action,
+:is(.student-management, .student-detail) .student-back-link,
+:is(.student-management, .student-detail) .student-detail-link {
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+:is(.student-management, .student-detail) .student-toolbar label {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+:is(.student-management, .student-detail) .student-search input,
+:is(.student-management, .student-detail) .student-toolbar select {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.student-management, .student-detail) .student-state-message,
+:is(.student-management, .student-detail) .student-empty-state {
+  color: var(--student-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.student-management, .student-detail) .student-empty-state h2 {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+:is(.student-management, .student-detail) .student-status-badge,
+:is(.student-management, .student-detail) .student-access-pills span {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+:is(.student-management, .student-detail) .student-status-badge {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+:is(.student-management, .student-detail) .student-table th {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+:is(.student-management, .student-detail) .student-table td {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+:is(.student-management, .student-detail) .student-table td span {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+}
+
+.student-management .student-profile-card h2 {
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.student-management .student-profile-card p {
+  color: var(--student-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.student-management .student-profile-card dt {
+  color: var(--student-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.student-management .student-profile-card dd {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.student-management .student-card-cue {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.student-detail .student-detail-hero h1 {
+  font-weight: 900;
+}
+
+.student-detail .student-detail-card h2 {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.student-detail .student-detail-card p {
+  color: var(--student-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.student-detail .student-detail-card dt {
+  color: var(--student-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.student-detail .student-detail-card dd {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.student-detail .student-detail-section h3 {
+  color: var(--student-muted);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.student-detail .student-guardian-row {
+  font-size: 0.95rem;
+}
+
+.student-detail .student-guardian-row strong {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.student-detail .student-guardian-row p,
+.student-detail .student-guardian-head span {
+  color: var(--student-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.student-detail .student-notice {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.student-detail .student-booking-row {
+  font-size: 0.95rem;
+}
+
+.student-detail .student-booking-row strong {
+  font-weight: 900;
+}
+
+.student-detail .student-booking-row span,
+.student-detail .student-booking-row time,
+.student-detail .student-placement-timeline {
+  color: var(--student-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .parent-management,
 .parent-detail {
   display: grid;
