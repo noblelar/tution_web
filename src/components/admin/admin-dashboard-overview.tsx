@@ -107,10 +107,7 @@ export function AdminDashboardOverview() {
         <p className="text-xs text-slate-500">Showing {dashboard.from} through {dashboard.through} · {dashboard.timeZone} · Updated {new Date(dashboard.generatedAt).toLocaleString("en-GB", { timeZone: dashboard.timeZone })}</p>
 
         <section aria-labelledby="dashboard-actions-title" className="space-y-4">
-          <div>
-            <h2 id="dashboard-actions-title" className="text-xl font-semibold">Needs attention</h2>
-            <p className="text-sm text-slate-600">Current activation, email-delivery, and family-query work in your authorized centres. These counts are not limited by the chart date range; a pending account may also have a failed email.</p>
-          </div>
+          <h2 id="dashboard-actions-title" className="text-xl font-semibold">Needs attention<InfoTip text="Current activation, email-delivery, and family-query work in your authorized centres. Not limited by the chart date range; a pending account may also have a failed email." /></h2>
           {actions.length === 0 ? (
             <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">No pending activation, failed invitation delivery, or unresolved query needs attention in the active centres shown.</p>
           ) : (
@@ -136,32 +133,28 @@ export function AdminDashboardOverview() {
           <Metric label="Waitlisted" value={counts!.waitlistedBookings} href="/app/admin/bookings" />
           <Metric label="Credits required" value={counts!.creditsRequiredBookings} href="/app/admin/bookings" />
           <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-slate-600">Capacity usage</p>
-            <strong className="mt-3 block text-3xl font-semibold">{occupancy === null ? "Not available" : `${occupancy}%`}</strong>
-            <p className="mt-2 text-xs text-slate-500">{counts!.capacitySessions} sessions with a capacity set · {counts!.occupiedSeats} of {counts!.capacitySeats} seats confirmed</p>
+            <p className="text-sm font-medium text-slate-600">Capacity usage<InfoTip text={occupancy === null ? "No sessions in this scope have a capacity set." : `${counts!.capacitySessions} sessions with a capacity set; ${counts!.occupiedSeats} of ${counts!.capacitySeats} seats confirmed.`} /></p>
+            <strong className="mt-3 block text-3xl font-semibold tabular-nums">{occupancy === null ? "—" : `${occupancy}%`}</strong>
           </article>
         </DashboardSection>
 
         <section aria-labelledby="dashboard-insights-title" className="space-y-4">
-          <div>
-            <h2 id="dashboard-insights-title" className="text-xl font-semibold">Demographics and teaching</h2>
-            <p className="text-sm text-slate-600">Aggregate patterns for the selected centre scope; no individual student details are shown.</p>
-          </div>
+          <h2 id="dashboard-insights-title" className="text-xl font-semibold">Demographics and teaching<InfoTip text="Aggregate patterns for the selected centre scope; no individual student details are shown." /></h2>
           <div className="grid gap-5 xl:grid-cols-2">
-            <ChartPanel title="Attendance outcomes" subtitle="Recorded results for sessions at least one hour past their end in the selected period. Unrecorded bookings are excluded.">
+            <ChartPanel title="Attendance outcomes" info="Recorded results for sessions at least one hour past their end in the selected period. Unrecorded bookings are excluded.">
               <BucketBars items={dashboard.charts.attendance} emptyText="No recorded attendance in this period." tone="orange" />
             </ChartPanel>
-            <ChartPanel title="Student age bands" subtitle={`Active students, age as of ${new Date(dashboard.generatedAt).toLocaleDateString("en-GB", { timeZone: dashboard.timeZone })}.`}>
+            <ChartPanel title="Student age bands" info={`Active students, age as of ${new Date(dashboard.generatedAt).toLocaleDateString("en-GB", { timeZone: dashboard.timeZone })}.`}>
               <BucketBars items={dashboard.charts.ageBands} emptyText="No active student profiles in this scope." tone="blue" />
             </ChartPanel>
-            <ChartPanel title="Academic levels" subtitle={dashboard.selectedAcademicYearId ? `Active student placements for ${dashboard.academicYears.find((year) => year.id === dashboard.selectedAcademicYearId)?.name ?? "the selected academic year"}; unplaced students shown separately.` : "Choose an academic year to view student placements."}>
+            <ChartPanel title="Academic levels" info={dashboard.selectedAcademicYearId ? `Active student placements for ${dashboard.academicYears.find((year) => year.id === dashboard.selectedAcademicYearId)?.name ?? "the selected academic year"}; unplaced students shown separately.` : "Choose an academic year to view student placements."}>
               <BucketBars items={dashboard.charts.academicLevels} emptyText={dashboard.selectedAcademicYearId ? "No active students or placements in this scope." : "No academic year is configured."} tone="purple" />
             </ChartPanel>
-            <ChartPanel title="Subject demand" subtitle="Confirmed bookings by their selected subject in the date range; each booking is counted once.">
+            <ChartPanel title="Subject demand" info="Confirmed bookings by their selected subject in the date range; each booking is counted once.">
               <BucketBars items={topSubjectBuckets(dashboard.charts.subjectDemand)} emptyText="No confirmed bookings in this period." tone="green" />
             </ChartPanel>
             <div className="xl:col-span-2">
-              <ChartPanel title="Weekly teaching and bookings" subtitle="Published or completed sessions by local calendar week, compared with confirmed bookings for those sessions.">
+              <ChartPanel title="Weekly teaching and bookings" info="Published or completed sessions by local calendar week, compared with confirmed bookings for those sessions.">
                 <WeeklyBars points={dashboard.charts.weeklyTrend} />
               </ChartPanel>
             </div>
@@ -185,24 +178,27 @@ function ActionCard({ action, timeZone }: { action: DashboardAction; timeZone: s
 }
 
 function DashboardSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return <section aria-label={title} className="space-y-4"><div><h2 className="text-xl font-semibold">{title}</h2><p className="text-sm text-slate-600">{description}</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div></section>;
+  return <section aria-label={title} className="space-y-4"><h2 className="text-xl font-semibold">{title}<InfoTip text={description} /></h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div></section>;
 }
 
 function Metric({ label, value, href }: { label: string; value: number; href: string }) {
   return <Link href={href} className="block rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-orange-300 hover:shadow-md"><p className="text-sm font-medium text-slate-600">{label}</p><strong className="mt-3 block text-3xl font-semibold tabular-nums">{value.toLocaleString("en-GB")}</strong><span className="mt-3 inline-block text-xs font-semibold text-orange-700">View details →</span></Link>;
 }
 
-function ChartPanel({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+function InfoTip({ text }: { text: string }) {
+  return <button type="button" aria-label={text} title={text} className="ml-1.5 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 align-middle text-[10px] font-bold leading-none text-slate-500 focus-visible:outline-2 focus-visible:outline-orange-600">i</button>;
+}
+
+function ChartPanel({ title, info, children }: { title: string; info: string; children: ReactNode }) {
   return <article className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-    <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
+    <h3 className="text-base font-semibold text-slate-900">{title}<InfoTip text={info} /></h3>
     <div className="mt-5">{children}</div>
   </article>;
 }
 
 function BucketBars({ items, emptyText, tone }: { items: DashboardBucket[]; emptyText: string; tone: "orange" | "blue" | "purple" | "green" }) {
   const total = items.reduce((sum, item) => sum + item.count, 0);
-  if (total === 0) return <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">{emptyText}</p>;
+  if (total === 0) return <p className="text-sm text-slate-500">{emptyText}</p>;
   const colour = { orange: "bg-orange-500", blue: "bg-sky-500", purple: "bg-violet-500", green: "bg-emerald-500" }[tone];
   return <div className="space-y-3">
     {items.map((item) => <div key={item.key}>
@@ -215,7 +211,7 @@ function BucketBars({ items, emptyText, tone }: { items: DashboardBucket[]; empt
 
 function WeeklyBars({ points }: { points: DashboardWeeklyPoint[] }) {
   if (points.every((point) => point.sessions === 0 && point.confirmedBookings === 0)) {
-    return <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No published or completed sessions in this period.</p>;
+    return <p className="text-sm text-slate-500">No published or completed sessions in this period.</p>;
   }
   const maximum = Math.max(1, ...points.flatMap((point) => [point.sessions, point.confirmedBookings]));
   return <div>
